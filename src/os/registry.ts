@@ -10,7 +10,12 @@ export interface AppDescriptor {
   readonly shortcutCategory: 'core' | 'systems' | 'ai-lab';
 }
 
-export type AppComponentMap = Readonly<Partial<Record<AppId, ComponentType>>>;
+export type AppComponent = ComponentType<{
+  readonly onOpenApp?: (id: AppId) => void;
+  readonly onOpenContact?: () => void;
+}>;
+
+export type AppComponentMap = Readonly<Partial<Record<AppId, AppComponent>>>;
 
 export const APP_DESCRIPTORS: readonly AppDescriptor[] = [
   { id: 'about', label: 'About Me', windowTitle: 'About Me — Personal Developer OS', routePath: '/', integrityTier: null, shortcutCategory: 'core' },

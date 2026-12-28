@@ -1,0 +1,313 @@
+import { PORTFOLIO_FOUNDATION } from '../data/verified/shell.ts';
+import type { AppId } from '../data/verified/types.ts';
+
+export const MAX_TERMINAL_INPUT_CHARS = 256;
+export const MAX_OUTPUT_LINES = 200;
+export const MAX_HISTORY_ENTRIES = 50;
+
+export interface TerminalLine {
+  readonly id: string;
+  readonly kind: 'prompt' | 'info' | 'accent' | 'warn' | 'error';
+  readonly text: string;
+}
+
+export type TerminalEffect =
+  | { readonly type: 'none' }
+  | { readonly type: 'clear' }
+  | { readonly type: 'open_app'; readonly appId: AppId }
+  | { readonly type: 'open_contact' };
+
+export interface TerminalCommandResult {
+  readonly lines: readonly Omit<TerminalLine, 'id'>[];
+  readonly effect: TerminalEffect;
+}
+
+const SHELL_METACHAR_PATTERN = /[;|&`$<>\\]/;
+
+const OPEN_ALIASES: ReadonlyMap<string, AppId> = Object.freeze(
+  new Map<string, AppId>([
+    ['about', 'about'],
+    ['projects', 'projects'],
+    ['resume', 'resume'],
+    ['terminal', 'terminal'],
+    ['backend', 'backend-studio'],
+    ['backend-studio', 'backend-studio'],
+    ['sysdesign', 'system-design'],
+    ['system-design', 'system-design'],
+    ['rag', 'rag-lab'],
+    ['rag-lab', 'rag-lab'],
+    ['agents', 'agent-mcp-studio'],
+    ['mcp', 'agent-mcp-studio'],
+    ['agent-mcp-studio', 'agent-mcp-studio'],
+    ['llm', 'llm-studio'],
+    ['llm-studio', 'llm-studio']
+  ])
+);
+
+function stripAnsiSequences(raw: string): string {
+  let result = '';
+  let i = 0;
+  while (i < raw.length) {
+    if (raw.charCodeAt(i) === 0x1b && raw.charAt(i + 1) === '[') {
+      i += 2;
+      while (i < raw.length) {
+        const c = raw.charCodeAt(i);
+        i += 1;
+        if (c >= 0x40 && c <= 0x7e) {
+          break;
+        }
+      }
+      continue;
+    }
+    result += raw.charAt(i);
+    i += 1;
+  }
+  return result;
+}
+
+export function sanitizeTerminalText(raw: string): string {
+  const withoutAnsi = stripAnsiSequences(raw);
+  let out = '';
+  for (let i = 0; i < withoutAnsi.length; i++) {
+    const code = withoutAnsi.charCodeAt(i);
+    const isControl = code <= 0x1f || (code >= 0x7f && code <= 0x9f);
+    const isBidi =
+      (code >= 0x202a && code <= 0x202e) ||
+      (code >= 0x2066 && code <= 0x2069) ||
+      code === 0x200e ||
+      code === 0x200f;
+    if (!isControl && !isBidi) {
+      out += withoutAnsi.charAt(i);
+    }
+  }
+  return out.trim();
+}
+
+type CommandHandler = (args: readonly string[]) => TerminalCommandResult;
+
+function buildHelpResult(): TerminalCommandResult {
+  return {
+    effect: { type: 'none' },
+    lines: [
+      { kind: 'accent', text: 'Available allowlisted portfolio-sh commands:' },
+      { kind: 'info', text: '  help             Show this command directory' },
+      { kind: 'info', text: '  about            Developer direction & engineering focus' },
+      { kind: 'info', text: '  projects [slug]  List verified project case studies' },
+      { kind: 'info', text: '  skills           Core backend, AI/ML & infrastructure stack' },
+      { kind: 'info', text: '  backend          Backend & distributed systems architecture summary' },
+      { kind: 'info', text: '  ai               Generative AI, RAG & MCP focus overview' },
+      { kind: 'info', text: '  resume           Inspect verified resume readiness status' },
+      { kind: 'info', text: '  contact          Open Quick Contact dialog' },
+      { kind: 'info', text: '  open <app>       Launch window (about|projects|resume|backend|rag|llm)' },
+      { kind: 'info', text: '  clear            Clear terminal output buffer' }
+    ]
+  };
+}
+
+function buildProjectsResult(args: readonly string[]): TerminalCommandResult {
+  const verified = PORTFOLIO_FOUNDATION.verifiedProjects;
+  const slug = args[0];
+
+  if (verified.length === 0) {
+    return {
+      effect: { type: 'none' },
+      lines: [
+        {
+          kind: 'warn',
+          text: `Verified projects loaded: 0${slug !== undefined ? ` (requested "${slug}")` : ''}.`
+        },
+        {
+          kind: 'info',
+          text: 'Policy: Candidate projects remain excluded until ClaimEvidence verification is finalized.'
+        },
+        { kind: 'info', text: 'Tip: run "open projects" to inspect Project Studio.' }
+      ]
+    };
+  }
+
+  if (slug !== undefined) {
+    const match = verified.find((proj) => proj.slug === slug);
+    if (match === undefined) {
+      return {
+        effect: { type: 'none' },
+        lines: [{ kind: 'warn', text: `No verified project matched slug "${slug}".` }]
+      };
+    }
+    return {
+      effect: { type: 'none' },
+      lines: [
+        { kind: 'accent', text: `${match.title} [${match.maturityStage.toUpperCase()}]` },
+        { kind: 'info', text: match.summary },
+        { kind: 'info', text: `Evidence verified: ${match.evidence.lastVerifiedDate}` }
+      ]
+    };
+  }
+
+  return {
+    effect: { type: 'none' },
+    lines: [
+      { kind: 'accent', text: `Verified Projects (${verified.length}):` },
+      ...verified.map((proj) => ({
+        kind: 'info' as const,
+        text: `  ${proj.slug.padEnd(20, ' ')} ${proj.title} (${proj.maturityStage})`
+      }))
+    ]
+  };
+}
+
+const COMMAND_REGISTRY: ReadonlyMap<string, CommandHandler> = Object.freeze(
+  new Map<string, CommandHandler>([
+    ['help', () => buildHelpResult()],
+    [
+      'about',
+      () => ({
+        effect: { type: 'none' },
+        lines: [
+          { kind: 'accent', text: `${PORTFOLIO_FOUNDATION.productName} — ${PORTFOLIO_FOUNDATION.tagline}` },
+          { kind: 'info', text: `Focus: ${PORTFOLIO_FOUNDATION.roleFocus}` },
+          { kind: 'warn', text: `Status: ${PORTFOLIO_FOUNDATION.canonicalOriginNotice}` },
+          { kind: 'info', text: 'Architecture: Static-first React 19 + Vite 8 + TypeScript 6 desktop workspace.' }
+        ]
+      })
+    ],
+    ['projects', (args) => buildProjectsResult(args)],
+    [
+      'skills',
+      () => ({
+        effect: { type: 'none' },
+        lines: [
+          { kind: 'accent', text: 'Target Engineering Domains:' },
+          { kind: 'info', text: '  Backend & APIs : Python, FastAPI, Node.js, Express, TypeScript, REST, JWT/RBAC' },
+          { kind: 'info', text: '  Data & Async   : PostgreSQL, MongoDB, Redis caching, Queues, WebSockets, SSE' },
+          { kind: 'info', text: '  AI / GenAI     : Transformers, RAG, Hybrid Search, Agents, MCP, Inference/VRAM' },
+          { kind: 'info', text: '  Infra & Quality: Docker, CI/CD, GitHub Actions OIDC, AWS static hosting, Vitest' }
+        ]
+      })
+    ],
+    [
+      'backend',
+      () => ({
+        effect: { type: 'none' },
+        lines: [
+          { kind: 'accent', text: 'Backend Engineering Foundations (Release 2 Workspace Planned):' },
+          { kind: 'info', text: '  - Contract-first API design, Zod/Pydantic validation & RFC 7807 error envelopes' },
+          { kind: 'info', text: '  - Server-side authorization boundaries, Redis caching & DLQ worker retries' },
+          { kind: 'info', text: '  - Client-only Release 1 portfolio ships cleanly with zero fabricated API calls.' }
+        ]
+      })
+    ],
+    [
+      'ai',
+      () => ({
+        effect: { type: 'none' },
+        lines: [
+          { kind: 'accent', text: 'AI / LLM / RAG & MCP Engineering (Release 3 Labs Planned):' },
+          { kind: 'info', text: '  - RAG pipeline: chunking, hybrid BM25 + vector retrieval, reranking & IR metrics' },
+          { kind: 'info', text: '  - Agent & MCP boundaries: allowlisted tools, HITL confirmation & injection defense' },
+          { kind: 'info', text: '  - Note: No fake live LLM inference; labs label educational vs local calculations.' }
+        ]
+      })
+    ],
+    [
+      'resume',
+      () => ({
+        effect: { type: 'none' },
+        lines: [
+          { kind: 'accent', text: 'Resume & Achievements Status:' },
+          { kind: 'warn', text: '  Verified PDF download & SIH participation wording await owner-supplied verification.' },
+          { kind: 'info', text: '  Run "open resume" to view the accessible Resume window.' }
+        ]
+      })
+    ],
+    [
+      'contact',
+      () => ({
+        effect: { type: 'open_contact' },
+        lines: [
+          { kind: 'accent', text: 'Opening Quick Contact dialog...' },
+          { kind: 'info', text: 'Direct verified email, GitHub & LinkedIn links render once configured by owner.' }
+        ]
+      })
+    ],
+    [
+      'open',
+      (args) => {
+        const targetRaw = args[0]?.toLowerCase() ?? '';
+        const targetApp = OPEN_ALIASES.get(targetRaw);
+        if (targetApp === undefined) {
+          return {
+            effect: { type: 'none' },
+            lines: [
+              {
+                kind: 'error',
+                text: `Unknown app target "${targetRaw || '(empty)'}". Try: about, projects, resume, terminal, backend, rag, llm.`
+              }
+            ]
+          };
+        }
+        return {
+          effect: { type: 'open_app', appId: targetApp },
+          lines: [{ kind: 'accent', text: `Launching ${targetApp}...` }]
+        };
+      }
+    ],
+    [
+      'clear',
+      () => ({
+        effect: { type: 'clear' },
+        lines: []
+      })
+    ]
+  ])
+);
+
+export const SUPPORTED_TERMINAL_COMMANDS: readonly string[] = Object.freeze(Array.from(COMMAND_REGISTRY.keys()));
+
+export function executeTerminalCommand(rawInput: string): TerminalCommandResult {
+  if (rawInput.length > MAX_TERMINAL_INPUT_CHARS) {
+    return {
+      effect: { type: 'none' },
+      lines: [
+        {
+          kind: 'error',
+          text: `Input rejected: exceeds ${MAX_TERMINAL_INPUT_CHARS} character safety limit.`
+        }
+      ]
+    };
+  }
+
+  const sanitized = sanitizeTerminalText(rawInput);
+  if (sanitized.length === 0) {
+    return { effect: { type: 'none' }, lines: [] };
+  }
+
+  if (SHELL_METACHAR_PATTERN.test(sanitized)) {
+    return {
+      effect: { type: 'none' },
+      lines: [
+        {
+          kind: 'error',
+          text: 'Blocked: shell metacharacters, command chaining, and redirections are disabled in simulated portfolio-sh.'
+        }
+      ]
+    };
+  }
+
+  const tokens = sanitized.split(/\s+/);
+  const cmdName = (tokens[0] ?? '').toLowerCase();
+  const handler = COMMAND_REGISTRY.get(cmdName);
+
+  if (handler === undefined) {
+    return {
+      effect: { type: 'none' },
+      lines: [
+        {
+          kind: 'error',
+          text: `Unknown command "${cmdName}". Type "help" for allowlisted commands.`
+        }
+      ]
+    };
+  }
+
+  return handler(tokens.slice(1));
+}

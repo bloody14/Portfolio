@@ -1,10 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LazyMotion, MotionConfig, domAnimation } from 'motion/react';
-import * as m from 'motion/react-m';
-import { APP_DESCRIPTORS, type AppComponentMap } from '../registry.ts';
+import { useStore } from 'zustand';
+import { APP_DESCRIPTORS, type AppComponent, type AppComponentMap } from '../registry.ts';
 import { usePreferencesStore } from '../store/usePreferencesStore.ts';
+import {
+  WindowStoreContext,
+  createWindowStore,
+  type WindowInstance
+} from '../store/useWindowStore.ts';
 import { AppErrorBoundary } from './AppErrorBoundary.tsx';
-import { IntegrityBadge } from '../../components/ui/IntegrityBadge.tsx';
+import { TopMenuBar } from './TopMenuBar.tsx';
+import { DesktopIcons } from './DesktopIcons.tsx';
+import { FloatingDock } from './FloatingDock.tsx';
+import { WindowFrame } from './WindowFrame.tsx';
+import { QuickLauncher } from './QuickLauncher.tsx';
+import { ContactModal } from './ContactModal.tsx';
+import { AppGlyphIcon, ContactMailIcon } from '../../components/icons/OsIcons.tsx';
 import { resolveAppFromRoute } from '../../lib/urlSafety.ts';
 import { PORTFOLIO_FOUNDATION } from '../../data/verified/shell.ts';
 import type { AppId } from '../../data/verified/types.ts';
@@ -12,16 +23,103 @@ import type { AppId } from '../../data/verified/types.ts';
 export interface WorkspaceShellProps {
   readonly ssgRoute: string;
   readonly routeComponents: AppComponentMap;
+  readonly loadAppComponent?: (appId: AppId) => Promise<AppComponent>;
   readonly onSelectApp?: (appId: AppId) => void;
 }
 
-export function WorkspaceShell({ ssgRoute, routeComponents, onSelectApp }: WorkspaceShellProps) {
+export function WorkspaceShell({
+  ssgRoute,
+  routeComponents,
+  loadAppComponent,
+  onSelectApp
+}: WorkspaceShellProps) {
   const initialAppId = resolveAppFromRoute(ssgRoute);
-  const [activeAppId, setActiveAppId] = useState<AppId>(initialAppId);
-  const [clockLabel, setClockLabel] = useState<string>('--:--');
+  const store = useMemo(() => createWindowStore(initialAppId), [initialAppId]);
+
+  const windows = useStore(store, (s) => s.windows);
+  const activeWindowId = useStore(store, (s) => s.activeWindowId);
+  const workspace = useStore(store, (s) => s.workspace);
+  const isContactOpen = useStore(store, (s) => s.isContactOpen);
+  const isQuickLauncherOpen = useStore(store, (s) => s.isQuickLauncherOpen);
+
+  const openAppInStore = useStore(store, (s) => s.openApp);
+  const focusAppInStore = useStore(store, (s) => s.focusApp);
+  const minimizeAppInStore = useStore(store, (s) => s.minimizeApp);
+  const minimizeAllInStore = useStore(store, (s) => s.minimizeAll);
+  const toggleMaximizeInStore = useStore(store, (s) => s.toggleMaximizeApp);
+  const closeAppInStore = useStore(store, (s) => s.closeApp);
+  const setWindowBoundsInStore = useStore(store, (s) => s.setWindowBounds);
+  const setWorkspaceDimensions = useStore(store, (s) => s.setWorkspaceDimensions);
+  const resetWorkspace = useStore(store, (s) => s.resetWorkspace);
+  const openContactModal = useStore(store, (s) => s.openContactModal);
+  const closeContactModal = useStore(store, (s) => s.closeContactModal);
+  const openQuickLauncher = useStore(store, (s) => s.openQuickLauncher);
+  const closeQuickLauncher = useStore(store, (s) => s.closeQuickLauncher);
+
   const reducedMotionOverride = usePreferencesStore((state) => state.reducedMotionOverride);
   const toggleReducedMotion = usePreferencesStore((state) => state.toggleReducedMotion);
   const hydratePreferences = usePreferencesStore((state) => state.hydratePreferences);
+
+  const [clockLabel, setClockLabel] = useState<string>('--:--');
+  const [announcement, setAnnouncement] = useState<string>('');
+  const [loadedComponents, setLoadedComponents] = useState<AppComponentMap>(() => routeComponents);
+  const loadedRef = useRef<AppComponentMap>(loadedComponents);
+  const desktopCanvasRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    loadedRef.current = loadedComponents;
+  }, [loadedComponents]);
+
+  const ensureComponentLoaded = useCallback(
+    async (appId: AppId) => {
+      if (loadedRef.current[appId] !== undefined || loadAppComponent === undefined) {
+        return;
+      }
+      try {
+        const comp = await loadAppComponent(appId);
+        setLoadedComponents((prev) => ({ ...prev, [appId]: comp }));
+      } catch {
+        // Error boundary / fallback message remains visible cleanly
+      }
+    },
+    [loadAppComponent]
+  );
+
+  const handleOpenApp = useCallback(
+    (appId: AppId) => {
+      const descriptor = APP_DESCRIPTORS.find((item) => item.id === appId);
+      openAppInStore(appId, descriptor?.windowTitle);
+      void ensureComponentLoaded(appId);
+      onSelectApp?.(appId);
+      setAnnouncement(`${descriptor?.label ?? appId} window opened.`);
+
+      if (typeof window !== 'undefined' && descriptor !== undefined) {
+        if (window.location.pathname !== descriptor.routePath) {
+          window.history.pushState({ appId }, '', descriptor.routePath);
+        }
+      }
+    },
+    [ensureComponentLoaded, onSelectApp, openAppInStore]
+  );
+
+  const handleDockClick = useCallback(
+    (appId: AppId) => {
+      const inst = store.getState().windows[appId];
+      const currentActive = store.getState().activeWindowId;
+      if (inst === undefined) {
+        handleOpenApp(appId);
+        return;
+      }
+      if (inst.isMinimized || currentActive !== appId) {
+        focusAppInStore(appId);
+        setAnnouncement(`${APP_DESCRIPTORS.find((item) => item.id === appId)?.label ?? appId} focused.`);
+        return;
+      }
+      minimizeAppInStore(appId);
+      setAnnouncement(`${APP_DESCRIPTORS.find((item) => item.id === appId)?.label ?? appId} minimized.`);
+    },
+    [focusAppInStore, handleOpenApp, minimizeAppInStore, store]
+  );
 
   useEffect(() => {
     hydratePreferences();
@@ -34,106 +132,216 @@ export function WorkspaceShell({ ssgRoute, routeComponents, onSelectApp }: Works
     return () => window.clearInterval(intervalId);
   }, [hydratePreferences]);
 
-  const activeDescriptor = APP_DESCRIPTORS.find((item) => item.id === activeAppId) ?? APP_DESCRIPTORS[0];
-  const ActiveComponent = routeComponents[activeAppId] ?? routeComponents.about;
+  useEffect(() => {
+    const el = desktopCanvasRef.current;
+    if (el === null || typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const syncSize = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setWorkspaceDimensions(Math.round(rect.width), Math.round(rect.height));
+      }
+    };
+    syncSize();
+    const observer = new ResizeObserver(syncSize);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [setWorkspaceDimensions]);
 
-  const handleOpen = (id: AppId) => {
-    setActiveAppId(id);
-    onSelectApp?.(id);
-  };
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        if (store.getState().isQuickLauncherOpen) {
+          closeQuickLauncher();
+        } else {
+          openQuickLauncher();
+        }
+      }
+    };
+    const handlePopState = () => {
+      const resolved = resolveAppFromRoute(window.location.pathname);
+      openAppInStore(resolved, APP_DESCRIPTORS.find((item) => item.id === resolved)?.windowTitle);
+      void ensureComponentLoaded(resolved);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [closeQuickLauncher, ensureComponentLoaded, openAppInStore, openQuickLauncher, store]);
+
+  // Keep deterministic JSX DOM order sorted strictly by openedAt so CSS zIndex switches never remount iframes/inputs
+  const orderedWindows = Object.values(windows)
+    .filter((win): win is WindowInstance => win !== undefined)
+    .sort((a, b) => a.openedAt - b.openedAt);
 
   return (
-    <MotionConfig reducedMotion={reducedMotionOverride ? 'always' : 'user'}>
-      <LazyMotion features={domAnimation} strict>
-        <div
-          data-reduce-motion={reducedMotionOverride ? 'true' : 'false'}
-          className="min-h-[100dvh] bg-[var(--color-canvas)] p-0 text-[var(--color-ink-primary)] xl:p-4"
-        >
-          <a
-            href="#active-app-content"
-            className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[1000] focus:rounded-[var(--radius-control)] focus:border-2 focus:border-[var(--color-border-strong)] focus:bg-[var(--color-surface-paper)] focus:px-3 focus:py-1.5 focus:font-mono focus:text-xs focus:font-semibold"
+    <WindowStoreContext.Provider value={store}>
+      <MotionConfig reducedMotion={reducedMotionOverride ? 'always' : 'user'}>
+        <LazyMotion features={domAnimation} strict>
+          <div
+            data-reduce-motion={reducedMotionOverride ? 'true' : 'false'}
+            className="min-h-[100dvh] bg-[var(--color-canvas)] p-0 text-[var(--color-ink-primary)] xl:p-4"
           >
-            Skip to active application
-          </a>
+            <h1 className="sr-only">
+              {PORTFOLIO_FOUNDATION.productName} — {PORTFOLIO_FOUNDATION.roleFocus}
+            </h1>
 
-          <div className="relative flex min-h-[100dvh] flex-col overflow-hidden border-[var(--color-border-strong)] bg-[var(--color-canvas)] xl:min-h-[calc(100dvh-2rem)] xl:rounded-[var(--radius-frame)] xl:border-2 xl:shadow-[var(--shadow-hard-frame)]">
-            <header
-              aria-label="OS Menu Bar"
-              className="z-[600] flex h-[var(--bar-height)] items-center justify-between border-b-2 border-[var(--color-border-strong)] bg-[var(--color-teal-bar)] px-3 font-mono text-xs font-semibold text-[var(--color-ink-primary)]"
-            >
-              <div className="flex items-center gap-3">
-                <span>{PORTFOLIO_FOUNDATION.productName}</span>
-                <span className="hidden text-[var(--color-ink-primary)] sm:inline">
-                  | {PORTFOLIO_FOUNDATION.tagline}
-                </span>
-              </div>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={toggleReducedMotion}
-                  className="rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-2 py-0.5 text-xs font-semibold text-[var(--color-ink-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink-primary)]"
-                >
-                  Motion: {reducedMotionOverride ? 'Reduced' : 'Auto'}
-                </button>
-                <span aria-label="System clock">{clockLabel}</span>
-              </div>
-            </header>
-
-            <div className="relative flex flex-1 flex-col lg:flex-row">
-              <main id="active-app-content" aria-label="Developer Workspace" className="relative flex-1 p-3 pb-24 sm:p-5 sm:pb-24">
-                <m.section
-                  initial={false}
-                  animate={{ opacity: 1, y: 0 }}
-                  aria-labelledby="active-window-title"
-                  className="mx-auto max-w-4xl overflow-hidden rounded-[var(--radius-window)] border-2 border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] shadow-[var(--shadow-hard-md)]"
-                >
-                  <div className="flex h-[var(--titlebar-height)] items-center justify-between border-b-2 border-[var(--color-border-strong)] bg-[var(--color-teal-bar)] px-3">
-                    <h1 id="active-window-title" className="truncate font-mono text-sm font-semibold text-[var(--color-ink-primary)]">
-                      {activeDescriptor?.windowTitle ?? PORTFOLIO_FOUNDATION.productName}
-                    </h1>
-                    {activeDescriptor?.integrityTier ? <IntegrityBadge tier={activeDescriptor.integrityTier} /> : null}
-                  </div>
-                  <div className="os-scrollbar max-h-[70dvh] overflow-y-auto p-4 sm:p-6">
-                    <AppErrorBoundary appTitle={activeDescriptor?.label ?? 'Workspace'}>
-                      {ActiveComponent !== undefined ? <ActiveComponent /> : null}
-                    </AppErrorBoundary>
-                  </div>
-                </m.section>
-              </main>
-
-              <nav aria-label="Desktop Shortcuts" className="hidden lg:flex lg:w-28 lg:flex-col lg:items-center lg:gap-4 lg:p-4">
-                {APP_DESCRIPTORS.slice(0, 4).map((app) => (
-                  <button
-                    key={app.id}
-                    type="button"
-                    onClick={() => handleOpen(app.id)}
-                    className="flex w-[84px] flex-col items-center gap-1.5 rounded-[var(--radius-control)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-2 text-center shadow-[var(--shadow-hard-sm)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-teal-primary)]"
-                  >
-                    <span aria-hidden="true" className="h-6 w-8 rounded-[4px] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-ochre-folder)]" />
-                    <span className="font-mono text-xs font-semibold text-[var(--color-ink-primary)]">{app.label}</span>
-                  </button>
-                ))}
-              </nav>
+            <div role="status" aria-live="polite" className="sr-only">
+              {announcement}
             </div>
 
-            <nav
-              aria-label="Application Dock"
-              className="fixed bottom-3 left-1/2 z-[700] flex -translate-x-1/2 items-center gap-2 rounded-full border-2 border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-4 py-1.5 shadow-[var(--shadow-hard-md)]"
+            <a
+              href="#active-app-content"
+              className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[1000] focus:rounded-[var(--radius-control)] focus:border-2 focus:border-[var(--color-border-strong)] focus:bg-[var(--color-surface-paper)] focus:px-3 focus:py-1.5 focus:font-mono focus:text-xs focus:font-semibold"
             >
-              {APP_DESCRIPTORS.slice(0, 4).map((app) => (
-                <button
-                  key={app.id}
-                  type="button"
-                  onClick={() => handleOpen(app.id)}
-                  className="rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] px-2.5 py-1 font-mono text-xs font-semibold text-[var(--color-ink-primary)]"
+              Skip to workspace
+            </a>
+
+            <div className="relative flex min-h-[100dvh] flex-col overflow-hidden border-[var(--color-border-strong)] bg-[var(--color-canvas)] xl:h-[calc(100dvh-2rem)] xl:min-h-0 xl:rounded-[var(--radius-frame)] xl:border-2 xl:shadow-[var(--shadow-hard-frame)]">
+              <TopMenuBar
+                clockLabel={clockLabel}
+                reducedMotionOverride={reducedMotionOverride}
+                windows={windows}
+                activeWindowId={activeWindowId}
+                onToggleReducedMotion={toggleReducedMotion}
+                onOpenApp={handleOpenApp}
+                onFocusApp={focusAppInStore}
+                onMinimizeAll={() => {
+                  minimizeAllInStore();
+                  setAnnouncement('All windows minimized.');
+                }}
+                onResetWorkspace={() => {
+                  resetWorkspace();
+                  setAnnouncement('Desktop layout reset.');
+                }}
+                onOpenQuickLauncher={openQuickLauncher}
+                onOpenContact={openContactModal}
+              />
+
+              <div className="os-desktop-grid relative flex flex-1 overflow-hidden">
+                <main
+                  ref={desktopCanvasRef}
+                  id="active-app-content"
+                  aria-label="Desktop Workspace"
+                  className="relative flex-1 overflow-hidden"
                 >
-                  {app.label}
-                </button>
-              ))}
-            </nav>
+                  {activeWindowId === null ? (
+                    <section
+                      aria-label="Mobile Application Grid"
+                      className="os-scrollbar h-full overflow-y-auto p-4 pb-24 md:hidden"
+                    >
+                      <p className="mb-3 font-mono text-xs font-bold uppercase tracking-wide text-[var(--color-teal-primary)]">
+                        {PORTFOLIO_FOUNDATION.tagline}
+                      </p>
+                      <div className="grid grid-cols-2 gap-3">
+                        {APP_DESCRIPTORS.slice(0, 4).map((app) => (
+                          <button
+                            key={app.id}
+                            type="button"
+                            onClick={() => handleOpenApp(app.id)}
+                            className="flex min-h-[96px] flex-col items-center justify-center gap-2 rounded-[var(--radius-window)] border-2 border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-3 shadow-[var(--shadow-hard-sm)] active:translate-y-0.5"
+                          >
+                            <AppGlyphIcon appId={app.id} className="h-8 w-8" />
+                            <span className="font-mono text-xs font-bold text-[var(--color-ink-primary)]">
+                              {app.label}
+                            </span>
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={openContactModal}
+                          className="flex min-h-[96px] flex-col items-center justify-center gap-2 rounded-[var(--radius-window)] border-2 border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] p-3 shadow-[var(--shadow-hard-sm)]"
+                        >
+                          <ContactMailIcon className="h-8 w-8" />
+                          <span className="font-mono text-xs font-bold text-[var(--color-ink-primary)]">
+                            Contact
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={openQuickLauncher}
+                          className="flex min-h-[96px] flex-col items-center justify-center gap-2 rounded-[var(--radius-window)] border-2 border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] p-3 shadow-[var(--shadow-hard-sm)]"
+                        >
+                          <span className="font-mono text-xs font-bold text-[var(--color-ink-primary)]">
+                            All Studios
+                          </span>
+                          <span className="font-mono text-[11px] text-[var(--color-ink-secondary)]">
+                            Search / Open
+                          </span>
+                        </button>
+                      </div>
+                    </section>
+                  ) : null}
+
+                  {orderedWindows.map((win) => {
+                    const descriptor = APP_DESCRIPTORS.find((item) => item.id === win.id);
+                    const Comp = loadedComponents[win.id];
+                    const isFocused = activeWindowId === win.id;
+                    return (
+                      <WindowFrame
+                        key={win.id}
+                        instance={win}
+                        descriptor={descriptor}
+                        isActive={isFocused}
+                        workspaceWidth={workspace.width}
+                        workspaceHeight={workspace.height}
+                        onFocus={() => focusAppInStore(win.id)}
+                        onMinimize={() => {
+                          minimizeAppInStore(win.id);
+                          setAnnouncement(`${descriptor?.label ?? win.id} minimized.`);
+                        }}
+                        onToggleMaximize={() => toggleMaximizeInStore(win.id)}
+                        onClose={() => {
+                          closeAppInStore(win.id);
+                          setAnnouncement(`${descriptor?.label ?? win.id} closed.`);
+                        }}
+                        onUpdateBounds={(bounds) => setWindowBoundsInStore(win.id, bounds)}
+                      >
+                        <AppErrorBoundary appTitle={descriptor?.label ?? 'Application'}>
+                          {Comp !== undefined ? (
+                            <Comp onOpenApp={handleOpenApp} onOpenContact={openContactModal} />
+                          ) : (
+                            <p className="font-mono text-xs text-[var(--color-ink-secondary)]">
+                              Loading {descriptor?.label ?? win.id}...
+                            </p>
+                          )}
+                        </AppErrorBoundary>
+                      </WindowFrame>
+                    );
+                  })}
+                </main>
+
+                <DesktopIcons
+                  activeWindowId={activeWindowId}
+                  onOpenApp={handleOpenApp}
+                  onOpenQuickLauncher={openQuickLauncher}
+                />
+              </div>
+
+              <FloatingDock
+                windows={windows}
+                activeWindowId={activeWindowId}
+                onDockAppClick={handleDockClick}
+                onOpenContact={openContactModal}
+                onOpenQuickLauncher={openQuickLauncher}
+                onShowMobileLauncher={() => minimizeAllInStore()}
+              />
+            </div>
+
+            <QuickLauncher
+              isOpen={isQuickLauncherOpen}
+              onClose={closeQuickLauncher}
+              onSelectApp={handleOpenApp}
+            />
+
+            <ContactModal isOpen={isContactOpen} onClose={closeContactModal} />
           </div>
-        </div>
-      </LazyMotion>
-    </MotionConfig>
+        </LazyMotion>
+      </MotionConfig>
+    </WindowStoreContext.Provider>
   );
 }

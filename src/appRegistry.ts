@@ -1,8 +1,8 @@
 import type { AppId } from './data/verified/types.ts';
-import type { AppComponentMap } from './os/registry.ts';
+import type { AppComponent, AppComponentMap } from './os/registry.ts';
 import { AboutApp } from './apps/about/AboutApp.tsx';
 
-export type DynamicAppLoader = () => Promise<{ default: NonNullable<AppComponentMap[AppId]> }>;
+export type DynamicAppLoader = () => Promise<{ default: AppComponent }>;
 
 export const ROUTE_COMPONENT_LOADERS: Readonly<Record<AppId, DynamicAppLoader>> = {
   about: () => Promise.resolve({ default: AboutApp }),
@@ -16,10 +16,15 @@ export const ROUTE_COMPONENT_LOADERS: Readonly<Record<AppId, DynamicAppLoader>> 
   'llm-studio': async () => ({ default: (await import('./apps/projects/ProjectsApp.tsx')).ProjectsApp })
 };
 
+export async function loadAppComponentById(appId: AppId): Promise<AppComponent> {
+  const loaded = await ROUTE_COMPONENT_LOADERS[appId]();
+  return loaded.default;
+}
+
 export async function preloadAppComponentMap(appId: AppId): Promise<AppComponentMap> {
   if (appId === 'about') {
     return { about: AboutApp };
   }
-  const loaded = await ROUTE_COMPONENT_LOADERS[appId]();
-  return { about: AboutApp, [appId]: loaded.default };
+  const loaded = await loadAppComponentById(appId);
+  return { about: AboutApp, [appId]: loaded };
 }

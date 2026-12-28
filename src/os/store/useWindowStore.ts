@@ -1,4 +1,6 @@
-import { create } from 'zustand';
+import { createContext, useContext } from 'react';
+import { create, createStore, useStore, type StoreApi } from 'zustand';
+import { APP_DESCRIPTORS } from '../registry.ts';
 import type { AppId } from '../../data/verified/types.ts';
 
 export type WindowMode = 'normal' | 'maximized';
@@ -34,19 +36,43 @@ export interface WindowManagerState {
   readonly activeWindowId: AppId | null;
   readonly nextZIndex: number;
   readonly workspace: WorkspaceDimensions;
-  readonly openApp: (id: AppId, title?: string) => void;
+  readonly isContactOpen: boolean;
+  readonly isQuickLauncherOpen: boolean;
+  readonly selectedProjectSlug: string | null;
+  readonly openApp: (id: AppId, title?: string, projectSlug?: string | null) => void;
   readonly focusApp: (id: AppId) => void;
   readonly minimizeApp: (id: AppId) => void;
+  readonly minimizeAll: () => void;
   readonly toggleMaximizeApp: (id: AppId) => void;
   readonly closeApp: (id: AppId) => void;
   readonly setWindowBounds: (id: AppId, bounds: WindowBounds) => void;
   readonly setWorkspaceDimensions: (width: number, height: number) => void;
+  readonly resetWorkspace: () => void;
+  readonly openContactModal: () => void;
+  readonly closeContactModal: () => void;
+  readonly openQuickLauncher: () => void;
+  readonly closeQuickLauncher: () => void;
 }
 
 const DEFAULT_MIN_WIDTH = 360;
 const DEFAULT_MIN_HEIGHT = 280;
 const MIN_VISIBLE_TITLEBAR_X = 160;
 const DOCK_RESERVE_PX = 76;
+
+const DEFAULT_APP_SIZES: Readonly<Partial<Record<AppId, { width: number; height: number }>>> = {
+  about: { width: 740, height: 530 },
+  projects: { width: 780, height: 500 },
+  resume: { width: 720, height: 480 },
+  terminal: { width: 680, height: 430 }
+};
+
+function getTitleForApp(id: AppId, overrideTitle?: string): string {
+  if (overrideTitle !== undefined) {
+    return overrideTitle;
+  }
+  const descriptor = APP_DESCRIPTORS.find((item) => item.id === id);
+  return descriptor?.windowTitle ?? id;
+}
 
 export function clampWindowBounds(
   bounds: WindowBounds,
@@ -71,9 +97,9 @@ export function clampWindowBounds(
 export function normalizeZIndices(
   windows: Partial<Record<AppId, WindowInstance>>
 ): { windows: Partial<Record<AppId, WindowInstance>>; nextZIndex: number } {
-  const entries = Object.values(windows).filter((win): win is WindowInstance => win !== undefined).sort(
-    (a, b) => a.zIndex - b.zIndex || a.openedAt - b.openedAt
-  );
+  const entries = Object.values(windows)
+    .filter((win): win is WindowInstance => win !== undefined)
+    .sort((a, b) => a.zIndex - b.zIndex || a.openedAt - b.openedAt);
   const updated: Partial<Record<AppId, WindowInstance>> = {};
   entries.forEach((win, index) => {
     updated[win.id] = { ...win, zIndex: 100 + index };
@@ -105,10 +131,16 @@ export function createInitialWindowState(initialAppId: AppId = 'about'): {
   activeWindowId: AppId | null;
   nextZIndex: number;
 } {
-  const initialBounds: WindowBounds = { x: 48, y: 28, width: 760, height: 480 };
+  const preferredSize = DEFAULT_APP_SIZES[initialAppId] ?? { width: 720, height: 460 };
+  const initialBounds: WindowBounds = {
+    x: 42,
+    y: 24,
+    width: preferredSize.width,
+    height: preferredSize.height
+  };
   const initialWin: WindowInstance = {
     id: initialAppId,
-    title: initialAppId === 'about' ? 'About Me — Personal Developer OS' : initialAppId,
+    title: getTitleForApp(initialAppId),
     mode: 'normal',
     isMinimized: false,
     zIndex: 100,
@@ -126,182 +158,267 @@ export function createInitialWindowState(initialAppId: AppId = 'about'): {
   };
 }
 
-const BOOT_STATE = createInitialWindowState('about');
+function buildMaximizedBounds(workspace: WorkspaceDimensions): WindowBounds {
+  return {
+    x: 8,
+    y: 8,
+    width: Math.max(DEFAULT_MIN_WIDTH, workspace.width - 16),
+    height: Math.max(DEFAULT_MIN_HEIGHT, workspace.height - DOCK_RESERVE_PX - 16)
+  };
+}
 
-export const useWindowStore = create<WindowManagerState>((set, get) => ({
-  windows: BOOT_STATE.windows,
-  focusOrder: BOOT_STATE.focusOrder,
-  activeWindowId: BOOT_STATE.activeWindowId,
-  nextZIndex: BOOT_STATE.nextZIndex,
-  workspace: { width: 1200, height: 720 },
+function createWindowStateCreator(initialAppId: AppId = 'about', initialProjectSlug: string | null = null) {
+  const boot = createInitialWindowState(initialAppId);
 
-  openApp: (id, title) => {
-    const state = get();
-    const existing = state.windows[id];
-    const zNext = state.nextZIndex > 450 ? normalizeZIndices(state.windows) : null;
-    const baseWindows = zNext ? zNext.windows : state.windows;
-    const allocZ = zNext ? zNext.nextZIndex : state.nextZIndex;
-    const nextOrder = [...state.focusOrder.filter((item) => item !== id), id];
+  return (
+    set: (
+      partial:
+        | Partial<WindowManagerState>
+        | ((state: WindowManagerState) => Partial<WindowManagerState>)
+    ) => void,
+    get: () => WindowManagerState
+  ): WindowManagerState => ({
+    windows: boot.windows,
+    focusOrder: boot.focusOrder,
+    activeWindowId: boot.activeWindowId,
+    nextZIndex: boot.nextZIndex,
+    workspace: { width: 1200, height: 720 },
+    isContactOpen: false,
+    isQuickLauncherOpen: false,
+    selectedProjectSlug: initialProjectSlug,
 
-    if (existing !== undefined) {
+    openApp: (id, title, projectSlug) => {
+      const state = get();
+      const existing = state.windows[id];
+      const zNext = state.nextZIndex > 450 ? normalizeZIndices(state.windows) : null;
+      const baseWindows = zNext ? zNext.windows : state.windows;
+      const allocZ = zNext ? zNext.nextZIndex : state.nextZIndex;
+      const nextOrder = [...state.focusOrder.filter((item) => item !== id), id];
+      const resolvedSlug =
+        id === 'projects' && projectSlug !== undefined ? projectSlug : state.selectedProjectSlug;
+
+      if (existing !== undefined) {
+        set({
+          windows: {
+            ...baseWindows,
+            [id]: { ...existing, isMinimized: false, zIndex: allocZ }
+          },
+          focusOrder: nextOrder,
+          activeWindowId: id,
+          nextZIndex: allocZ + 1,
+          selectedProjectSlug: resolvedSlug,
+          isQuickLauncherOpen: false
+        });
+        return;
+      }
+
+      const offsetCount = Object.keys(baseWindows).length;
+      const preferred = DEFAULT_APP_SIZES[id] ?? { width: 720, height: 460 };
+      const rawBounds: WindowBounds = {
+        x: 42 + (offsetCount % 5) * 32,
+        y: 24 + (offsetCount % 5) * 26,
+        width: preferred.width,
+        height: preferred.height
+      };
+      const clampedNormal = clampWindowBounds(rawBounds, state.workspace);
+      const isTabletAutoMax = state.workspace.width >= 768 && state.workspace.width < 1024;
+      const bounds = isTabletAutoMax ? buildMaximizedBounds(state.workspace) : clampedNormal;
+
+      const created: WindowInstance = {
+        id,
+        title: getTitleForApp(id, title),
+        mode: isTabletAutoMax ? 'maximized' : 'normal',
+        isMinimized: false,
+        zIndex: allocZ,
+        bounds,
+        restoreBounds: clampedNormal,
+        minWidth: DEFAULT_MIN_WIDTH,
+        minHeight: DEFAULT_MIN_HEIGHT,
+        openedAt: Date.now() + allocZ
+      };
+
+      set({
+        windows: { ...baseWindows, [id]: created },
+        focusOrder: nextOrder,
+        activeWindowId: id,
+        nextZIndex: allocZ + 1,
+        selectedProjectSlug: resolvedSlug,
+        isQuickLauncherOpen: false
+      });
+    },
+
+    focusApp: (id) => {
+      const state = get();
+      const existing = state.windows[id];
+      if (existing === undefined) {
+        return;
+      }
+      const zNext = state.nextZIndex > 450 ? normalizeZIndices(state.windows) : null;
+      const baseWindows = zNext ? zNext.windows : state.windows;
+      const allocZ = zNext ? zNext.nextZIndex : state.nextZIndex;
+      const target = baseWindows[id] ?? existing;
       set({
         windows: {
           ...baseWindows,
-          [id]: { ...existing, isMinimized: false, zIndex: allocZ }
+          [id]: { ...target, isMinimized: false, zIndex: allocZ }
         },
-        focusOrder: nextOrder,
+        focusOrder: [...state.focusOrder.filter((item) => item !== id), id],
         activeWindowId: id,
         nextZIndex: allocZ + 1
       });
-      return;
-    }
+    },
 
-    const offsetCount = Object.keys(baseWindows).length;
-    const rawBounds: WindowBounds = {
-      x: 56 + offsetCount * 24,
-      y: 32 + offsetCount * 24,
-      width: 720,
-      height: 460
-    };
-    const bounds = clampWindowBounds(rawBounds, state.workspace);
-    const created: WindowInstance = {
-      id,
-      title: title ?? id,
-      mode: 'normal',
-      isMinimized: false,
-      zIndex: allocZ,
-      bounds,
-      restoreBounds: bounds,
-      minWidth: DEFAULT_MIN_WIDTH,
-      minHeight: DEFAULT_MIN_HEIGHT,
-      openedAt: allocZ
-    };
-    set({
-      windows: { ...baseWindows, [id]: created },
-      focusOrder: nextOrder,
-      activeWindowId: id,
-      nextZIndex: allocZ + 1
-    });
-  },
+    minimizeApp: (id) => {
+      const state = get();
+      const existing = state.windows[id];
+      if (existing === undefined) {
+        return;
+      }
+      const updatedWindows = { ...state.windows, [id]: { ...existing, isMinimized: true } };
+      const nextActive =
+        state.activeWindowId === id ? getNextFocusedId(state.focusOrder, updatedWindows, id) : state.activeWindowId;
+      set({ windows: updatedWindows, activeWindowId: nextActive });
+    },
 
-  focusApp: (id) => {
-    const state = get();
-    const existing = state.windows[id];
-    if (existing === undefined) {
-      return;
-    }
-    const zNext = state.nextZIndex > 450 ? normalizeZIndices(state.windows) : null;
-    const baseWindows = zNext ? zNext.windows : state.windows;
-    const allocZ = zNext ? zNext.nextZIndex : state.nextZIndex;
-    const target = baseWindows[id] ?? existing;
-    set({
-      windows: {
-        ...baseWindows,
-        [id]: { ...target, isMinimized: false, zIndex: allocZ }
-      },
-      focusOrder: [...state.focusOrder.filter((item) => item !== id), id],
-      activeWindowId: id,
-      nextZIndex: allocZ + 1
-    });
-  },
+    minimizeAll: () => {
+      const state = get();
+      const updated: Partial<Record<AppId, WindowInstance>> = {};
+      for (const win of Object.values(state.windows)) {
+        if (win !== undefined) {
+          updated[win.id] = { ...win, isMinimized: true };
+        }
+      }
+      set({ windows: updated, activeWindowId: null });
+    },
 
-  minimizeApp: (id) => {
-    const state = get();
-    const existing = state.windows[id];
-    if (existing === undefined) {
-      return;
-    }
-    const updatedWindows = { ...state.windows, [id]: { ...existing, isMinimized: true } };
-    const nextActive =
-      state.activeWindowId === id ? getNextFocusedId(state.focusOrder, updatedWindows, id) : state.activeWindowId;
-    set({ windows: updatedWindows, activeWindowId: nextActive });
-  },
-
-  toggleMaximizeApp: (id) => {
-    const state = get();
-    const existing = state.windows[id];
-    if (existing === undefined) {
-      return;
-    }
-    if (existing.mode === 'maximized') {
-      const restored = clampWindowBounds(existing.restoreBounds ?? existing.bounds, state.workspace);
+    toggleMaximizeApp: (id) => {
+      const state = get();
+      const existing = state.windows[id];
+      if (existing === undefined) {
+        return;
+      }
+      if (existing.mode === 'maximized') {
+        const restored = clampWindowBounds(existing.restoreBounds ?? existing.bounds, state.workspace);
+        set({
+          windows: {
+            ...state.windows,
+            [id]: { ...existing, mode: 'normal', bounds: restored }
+          }
+        });
+        return;
+      }
       set({
         windows: {
           ...state.windows,
-          [id]: { ...existing, mode: 'normal', bounds: restored }
+          [id]: {
+            ...existing,
+            mode: 'maximized',
+            restoreBounds: existing.bounds,
+            bounds: buildMaximizedBounds(state.workspace)
+          }
         }
       });
-      return;
-    }
-    const maxBounds: WindowBounds = {
-      x: 8,
-      y: 8,
-      width: Math.max(DEFAULT_MIN_WIDTH, state.workspace.width - 16),
-      height: Math.max(DEFAULT_MIN_HEIGHT, state.workspace.height - DOCK_RESERVE_PX - 16)
-    };
-    set({
-      windows: {
-        ...state.windows,
-        [id]: {
-          ...existing,
-          mode: 'maximized',
-          restoreBounds: existing.bounds,
-          bounds: maxBounds
+    },
+
+    closeApp: (id) => {
+      const state = get();
+      const remaining: Partial<Record<AppId, WindowInstance>> = { ...state.windows };
+      delete remaining[id];
+      const nextOrder = state.focusOrder.filter((item) => item !== id);
+      const nextActive =
+        state.activeWindowId === id ? getNextFocusedId(nextOrder, remaining) : state.activeWindowId;
+      set({
+        windows: remaining,
+        focusOrder: nextOrder,
+        activeWindowId: nextActive
+      });
+    },
+
+    setWindowBounds: (id, rawBounds) => {
+      const state = get();
+      const existing = state.windows[id];
+      if (existing === undefined) {
+        return;
+      }
+      const clamped = clampWindowBounds(rawBounds, state.workspace, existing.minWidth, existing.minHeight);
+      set({
+        windows: {
+          ...state.windows,
+          [id]: {
+            ...existing,
+            bounds: clamped,
+            restoreBounds: existing.mode === 'normal' ? clamped : existing.restoreBounds
+          }
         }
+      });
+    },
+
+    setWorkspaceDimensions: (width, height) => {
+      const state = get();
+      const nextWorkspace = { width, height };
+      if (width < 768) {
+        set({ workspace: nextWorkspace });
+        return;
       }
-    });
-  },
-
-  closeApp: (id) => {
-    const state = get();
-    const remaining: Partial<Record<AppId, WindowInstance>> = { ...state.windows };
-    delete remaining[id];
-    const nextOrder = state.focusOrder.filter((item) => item !== id);
-    const nextActive =
-      state.activeWindowId === id ? getNextFocusedId(nextOrder, remaining) : state.activeWindowId;
-    set({
-      windows: remaining,
-      focusOrder: nextOrder,
-      activeWindowId: nextActive
-    });
-  },
-
-  setWindowBounds: (id, rawBounds) => {
-    const state = get();
-    const existing = state.windows[id];
-    if (existing === undefined) {
-      return;
-    }
-    const clamped = clampWindowBounds(rawBounds, state.workspace, existing.minWidth, existing.minHeight);
-    set({
-      windows: {
-        ...state.windows,
-        [id]: {
-          ...existing,
-          bounds: clamped,
-          restoreBounds: existing.mode === 'normal' ? clamped : existing.restoreBounds
+      const reclamped: Partial<Record<AppId, WindowInstance>> = {};
+      for (const win of Object.values(state.windows)) {
+        if (win === undefined) {
+          continue;
         }
+        if (win.mode === 'maximized') {
+          reclamped[win.id] = {
+            ...win,
+            bounds: buildMaximizedBounds(nextWorkspace)
+          };
+          continue;
+        }
+        reclamped[win.id] = {
+          ...win,
+          bounds: clampWindowBounds(win.bounds, nextWorkspace, win.minWidth, win.minHeight)
+        };
       }
-    });
-  },
+      set({ workspace: nextWorkspace, windows: reclamped });
+    },
 
-  setWorkspaceDimensions: (width, height) => {
-    const state = get();
-    const nextWorkspace = { width, height };
-    if (width < 768) {
-      set({ workspace: nextWorkspace });
-      return;
-    }
-    const reclamped: Partial<Record<AppId, WindowInstance>> = {};
-    for (const win of Object.values(state.windows)) {
-      if (win === undefined) {
-        continue;
-      }
-      reclamped[win.id] = {
-        ...win,
-        bounds: clampWindowBounds(win.bounds, nextWorkspace, win.minWidth, win.minHeight)
-      };
-    }
-    set({ workspace: nextWorkspace, windows: reclamped });
-  }
-}));
+    resetWorkspace: () => {
+      const state = get();
+      const resetBoot = createInitialWindowState('about');
+      const clampedAbout = resetBoot.windows.about
+        ? {
+            ...resetBoot.windows.about,
+            bounds: clampWindowBounds(resetBoot.windows.about.bounds, state.workspace)
+          }
+        : undefined;
+      set({
+        windows: clampedAbout ? { about: clampedAbout } : resetBoot.windows,
+        focusOrder: resetBoot.focusOrder,
+        activeWindowId: resetBoot.activeWindowId,
+        nextZIndex: resetBoot.nextZIndex,
+        isContactOpen: false,
+        isQuickLauncherOpen: false,
+        selectedProjectSlug: null
+      });
+    },
+
+    openContactModal: () => set({ isContactOpen: true, isQuickLauncherOpen: false }),
+    closeContactModal: () => set({ isContactOpen: false }),
+    openQuickLauncher: () => set({ isQuickLauncherOpen: true, isContactOpen: false }),
+    closeQuickLauncher: () => set({ isQuickLauncherOpen: false })
+  });
+}
+
+export function createWindowStore(
+  initialAppId: AppId = 'about',
+  initialProjectSlug: string | null = null
+): StoreApi<WindowManagerState> {
+  return createStore<WindowManagerState>(createWindowStateCreator(initialAppId, initialProjectSlug));
+}
+
+export const useWindowStore = create<WindowManagerState>(createWindowStateCreator('about'));
+
+export const WindowStoreContext = createContext<StoreApi<WindowManagerState> | null>(null);
+
+export function useWindowManager<T>(selector: (state: WindowManagerState) => T): T {
+  const contextualStore = useContext(WindowStoreContext);
+  return useStore(contextualStore ?? useWindowStore, selector);
+}

@@ -112,6 +112,10 @@ export default tseslint.config(
             {
               group: ['**/data/drafts*', '**/data/drafts/**'],
               message: 'Draft portfolio files must never be imported into application code.'
+            },
+            {
+              group: ['framer-motion', '@mdx-js/*', 'rehype-raw'],
+              message: 'Use motion/react (LazyMotion) and safe React rendering without raw HTML MDX.'
             }
           ]
         }
