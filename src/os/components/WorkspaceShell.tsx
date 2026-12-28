@@ -350,7 +350,7 @@ export function WorkspaceShell({
                               className="flex min-h-[82px] flex-col items-center justify-center gap-1.5 rounded-[var(--radius-window)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)]/96 p-2 text-center shadow-[var(--shadow-hard-sm)] active:translate-y-0.5"
                             >
                               <AppGlyphIcon appId={app.id} className="h-8 w-8" />
-                              <span className="max-w-full truncate font-sans text-[11px] font-bold text-[var(--color-ink-primary)]">
+                              <span className="max-w-full truncate font-sans text-[10px] font-bold leading-tight text-[var(--color-ink-primary)] sm:text-[11px]">
                                 {app.label}
                               </span>
                             </button>
@@ -405,6 +405,10 @@ export function WorkspaceShell({
                         onMinimize={() => {
                           minimizeAppInStore(win.id);
                           setAnnouncement(`${descriptor?.label ?? win.id} minimized.`);
+                        }}
+                        onMobileHome={() => {
+                          minimizeAllInStore();
+                          setAnnouncement('Returned to Mobile Home screen.');
                         }}
                         onToggleMaximize={() => toggleMaximizeInStore(win.id)}
                         onClose={() => {

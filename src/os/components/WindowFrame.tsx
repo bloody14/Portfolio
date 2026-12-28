@@ -12,6 +12,7 @@ export interface WindowFrameProps {
   readonly workspaceHeight: number;
   readonly onFocus: () => void;
   readonly onMinimize: () => void;
+  readonly onMobileHome?: (() => void) | undefined;
   readonly onToggleMaximize: () => void;
   readonly onClose: () => void;
   readonly onUpdateBounds: (bounds: WindowBounds) => void;
@@ -28,6 +29,7 @@ export function WindowFrame({
   workspaceHeight,
   onFocus,
   onMinimize,
+  onMobileHome,
   onToggleMaximize,
   onClose,
   onUpdateBounds,
@@ -273,7 +275,7 @@ export function WindowFrame({
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={onMinimize}
+              onClick={onMobileHome ?? onMinimize}
               aria-label="Back to Mobile Home"
               className="inline-flex min-h-[32px] items-center rounded-[5px] border border-[#2B2723]/55 bg-[var(--color-surface-paper)] px-2 font-mono text-xs font-bold text-[var(--color-ink-primary)] md:hidden"
             >

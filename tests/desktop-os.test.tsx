@@ -10,7 +10,7 @@ import { ProjectsApp } from '../src/apps/projects/ProjectsApp.tsx';
 import { ResumeApp } from '../src/apps/resume/ResumeApp.tsx';
 import { TerminalApp } from '../src/apps/terminal/TerminalApp.tsx';
 import { PersonalApp } from '../src/apps/personal/PersonalApp.tsx';
-import { RagStudioApp } from '../src/apps/labs/StudioScaffoldApp.tsx';
+import { RagStudioApp } from '../src/apps/labs/RagStudioApp.tsx';
 import { useTerminalStore } from '../src/apps/terminal/useTerminalStore.ts';
 import { renderRoute } from '../src/entry-server.tsx';
 import type { VerifiedProjectRecord } from '../src/data/verified/types.ts';

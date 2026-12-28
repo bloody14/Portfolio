@@ -70,7 +70,7 @@ export const APP_DESCRIPTORS: readonly AppDescriptor[] = [
     windowTitle: 'RAG Studio',
     shortDescription: 'Explore how document search, chunking & citations work.',
     routePath: '/labs/rag',
-    integrityTier: 'educational_visualization',
+    integrityTier: 'working_local_demonstration',
     shortcutCategory: 'ai-lab'
   },
   {
@@ -88,7 +88,7 @@ export const APP_DESCRIPTORS: readonly AppDescriptor[] = [
     windowTitle: 'LLM & Model Lab',
     shortDescription: 'Understand AI model sizes, memory, quantization & speed.',
     routePath: '/labs/llm',
-    integrityTier: 'educational_visualization',
+    integrityTier: 'working_local_demonstration',
     shortcutCategory: 'ai-lab'
   },
   {

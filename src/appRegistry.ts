@@ -12,16 +12,16 @@ export const ROUTE_COMPONENT_LOADERS: Readonly<Record<AppId, DynamicAppLoader>> 
   terminal: () => Promise.resolve({ default: TerminalApp }),
   resume: async () => ({ default: (await import('./apps/resume/ResumeApp.tsx')).ResumeApp }),
   'backend-studio': async () => ({
-    default: (await import('./apps/labs/StudioScaffoldApp.tsx')).BackendStudioApp
+    default: (await import('./apps/labs/BackendStudioApp.tsx')).BackendStudioApp
   }),
   'rag-lab': async () => ({
-    default: (await import('./apps/labs/StudioScaffoldApp.tsx')).RagStudioApp
+    default: (await import('./apps/labs/RagStudioApp.tsx')).RagStudioApp
   }),
   'agent-mcp-studio': async () => ({
-    default: (await import('./apps/labs/StudioScaffoldApp.tsx')).AgentLabApp
+    default: (await import('./apps/labs/AgentLabApp.tsx')).AgentLabApp
   }),
   'llm-studio': async () => ({
-    default: (await import('./apps/labs/StudioScaffoldApp.tsx')).LlmStudioApp
+    default: (await import('./apps/labs/LlmStudioApp.tsx')).LlmStudioApp
   }),
   personal: async () => ({
     default: (await import('./apps/personal/PersonalApp.tsx')).PersonalApp
