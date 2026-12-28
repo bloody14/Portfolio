@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { APP_DESCRIPTORS } from '../registry.ts';
 import type { WindowInstance } from '../store/useWindowStore.ts';
+import type { WallpaperTheme } from '../store/usePreferencesStore.ts';
 import { PORTFOLIO_FOUNDATION } from '../../data/verified/shell.ts';
 import type { AppId } from '../../data/verified/types.ts';
 import { BatteryStatusIcon, SearchGlyphIcon, WifiStatusIcon } from '../../components/icons/OsIcons.tsx';
 
-type MenuKey = 'apps' | 'windows' | 'help' | null;
+type MenuKey = 'apps' | 'windows' | 'wallpaper' | 'help' | null;
 
 export interface TopMenuBarProps {
   readonly clockLabel: string;
   readonly reducedMotionOverride: boolean;
+  readonly wallpaperTheme: WallpaperTheme;
   readonly windows: Partial<Record<AppId, WindowInstance>>;
   readonly activeWindowId: AppId | null;
   readonly onToggleReducedMotion: () => void;
+  readonly onSelectWallpaper: (theme: WallpaperTheme) => void;
   readonly onOpenApp: (id: AppId) => void;
   readonly onFocusApp: (id: AppId) => void;
   readonly onMinimizeAll: () => void;
@@ -21,12 +24,20 @@ export interface TopMenuBarProps {
   readonly onOpenContact: () => void;
 }
 
+const WALLPAPER_OPTIONS: readonly { readonly id: WallpaperTheme; readonly label: string }[] = [
+  { id: 'horizon', label: 'Horizon Slate (Default)' },
+  { id: 'parchment', label: 'Warm Parchment Grid' },
+  { id: 'dusk', label: 'Dusk Cosmic Gradient' }
+];
+
 export function TopMenuBar({
   clockLabel,
   reducedMotionOverride,
+  wallpaperTheme,
   windows,
   activeWindowId,
   onToggleReducedMotion,
+  onSelectWallpaper,
   onOpenApp,
   onFocusApp,
   onMinimizeAll,
@@ -62,35 +73,48 @@ export function TopMenuBar({
   const openWindowList = Object.values(windows).filter((w): w is WindowInstance => w !== undefined);
   const activeDescriptor = APP_DESCRIPTORS.find((item) => item.id === activeWindowId);
 
+  const handleFullScreenToggle = () => {
+    if (typeof document === 'undefined') {
+      return;
+    }
+    if (document.fullscreenElement !== null) {
+      void document.exitFullscreen?.();
+    } else {
+      void document.documentElement.requestFullscreen?.().catch(() => {
+        // Fullscreen may be declined by embed/browser policy
+      });
+    }
+  };
+
   return (
     <header
       ref={barRef}
       aria-label="OS Menu Bar"
-      className="relative z-[600] flex h-[var(--bar-height)] shrink-0 items-center justify-between gap-2 border-b-2 border-[var(--color-border-strong)] bg-[var(--color-teal-bar)] px-3 font-mono text-xs font-semibold text-[var(--color-ink-primary)]"
+      className="relative z-[600] flex h-[var(--bar-height)] shrink-0 items-center justify-between gap-2 border-b border-[var(--color-border-strong)]/45 bg-[#F4EFE4]/92 px-3 font-sans text-xs font-semibold text-[var(--color-ink-primary)] backdrop-blur-sm"
     >
       <div className="flex min-w-0 items-center gap-1 sm:gap-2">
         <span className="inline-flex items-center gap-1.5 pr-1 font-bold">
           <span
             aria-hidden="true"
-            className="inline-block h-3 w-3 rounded-[3px] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-ochre-folder)]"
+            className="inline-block h-3 w-3 rounded-[3px] border border-[var(--color-border-strong)] bg-[var(--color-ochre-folder)]"
           />
           <span className="truncate">{PORTFOLIO_FOUNDATION.productName}</span>
         </span>
 
         {activeDescriptor ? (
-          <span className="hidden lg:inline text-[var(--color-ink-primary)]">
+          <span className="hidden lg:inline font-medium text-[var(--color-ink-secondary)]">
             — {activeDescriptor.label}
           </span>
         ) : null}
 
-        <div className="relative ml-1 hidden md:flex items-center gap-1">
+        <div className="relative ml-1 hidden md:flex items-center gap-0.5">
           <div className="relative">
             <button
               type="button"
               aria-expanded={openMenu === 'apps'}
               aria-haspopup="menu"
               onClick={() => setOpenMenu((cur) => (cur === 'apps' ? null : 'apps'))}
-              className="rounded-[var(--radius-control)] px-2 py-1 hover:bg-[var(--color-teal-tint)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
+              className="rounded-[5px] px-2 py-1 hover:bg-[#E2D9C6] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
             >
               Apps
             </button>
@@ -98,7 +122,7 @@ export function TopMenuBar({
               <div
                 role="menu"
                 aria-label="Applications Menu"
-                className="absolute top-full left-0 z-[800] mt-1.5 w-60 rounded-[var(--radius-control)] border-2 border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-1.5 shadow-[var(--shadow-hard-md)]"
+                className="absolute top-full left-0 z-[800] mt-1.5 w-60 rounded-[var(--radius-control)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-1.5 shadow-[var(--shadow-hard-md)]"
               >
                 {APP_DESCRIPTORS.slice(0, 4).map((app) => (
                   <button
@@ -112,11 +136,13 @@ export function TopMenuBar({
                     className="flex w-full items-center justify-between rounded-[4px] px-2.5 py-1.5 text-left text-xs font-semibold text-[var(--color-ink-primary)] hover:bg-[var(--color-teal-tint)]"
                   >
                     <span>{app.label}</span>
-                    <span className="text-[11px] font-normal text-[var(--color-ink-secondary)]">Release 1</span>
+                    <span className="font-mono text-[11px] font-normal text-[var(--color-ink-secondary)]">
+                      Release 1
+                    </span>
                   </button>
                 ))}
                 <div className="my-1 border-t border-[var(--color-border-subtle)]" />
-                <p className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--color-ink-secondary)]">
+                <p className="px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wide text-[var(--color-ink-secondary)]">
                   Studios (Planned)
                 </p>
                 {APP_DESCRIPTORS.slice(4).map((app) => (
@@ -131,7 +157,7 @@ export function TopMenuBar({
                     className="flex w-full items-center justify-between rounded-[4px] px-2.5 py-1.5 text-left text-xs font-medium text-[var(--color-ink-primary)] hover:bg-[var(--color-surface-beige)]"
                   >
                     <span>{app.label}</span>
-                    <span className="text-[11px] text-[var(--color-ink-secondary)]">Open</span>
+                    <span className="font-mono text-[11px] text-[var(--color-ink-secondary)]">Open</span>
                   </button>
                 ))}
               </div>
@@ -144,7 +170,7 @@ export function TopMenuBar({
               aria-expanded={openMenu === 'windows'}
               aria-haspopup="menu"
               onClick={() => setOpenMenu((cur) => (cur === 'windows' ? null : 'windows'))}
-              className="rounded-[var(--radius-control)] px-2 py-1 hover:bg-[var(--color-teal-tint)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
+              className="rounded-[5px] px-2 py-1 hover:bg-[#E2D9C6] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
             >
               Windows ({openWindowList.length})
             </button>
@@ -152,7 +178,7 @@ export function TopMenuBar({
               <div
                 role="menu"
                 aria-label="Open Windows Menu"
-                className="absolute top-full left-0 z-[800] mt-1.5 w-60 rounded-[var(--radius-control)] border-2 border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-1.5 shadow-[var(--shadow-hard-md)]"
+                className="absolute top-full left-0 z-[800] mt-1.5 w-60 rounded-[var(--radius-control)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-1.5 shadow-[var(--shadow-hard-md)]"
               >
                 {openWindowList.length === 0 ? (
                   <p className="px-2.5 py-1.5 text-xs text-[var(--color-ink-secondary)]">No windows open</p>
@@ -169,7 +195,7 @@ export function TopMenuBar({
                       className="flex w-full items-center justify-between rounded-[4px] px-2.5 py-1.5 text-left text-xs font-semibold text-[var(--color-ink-primary)] hover:bg-[var(--color-teal-tint)]"
                     >
                       <span className="truncate">{win.title}</span>
-                      <span className="ml-2 text-[11px] text-[var(--color-ink-secondary)]">
+                      <span className="ml-2 font-mono text-[11px] text-[var(--color-ink-secondary)]">
                         {win.isMinimized ? 'Min' : activeWindowId === win.id ? 'Active' : 'Open'}
                       </span>
                     </button>
@@ -205,10 +231,50 @@ export function TopMenuBar({
           <div className="relative">
             <button
               type="button"
+              aria-expanded={openMenu === 'wallpaper'}
+              aria-haspopup="menu"
+              onClick={() => setOpenMenu((cur) => (cur === 'wallpaper' ? null : 'wallpaper'))}
+              className="rounded-[5px] px-2 py-1 hover:bg-[#E2D9C6] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
+            >
+              Switch Theme
+            </button>
+            {openMenu === 'wallpaper' ? (
+              <div
+                role="menu"
+                aria-label="Wallpaper Theme Menu"
+                className="absolute top-full left-0 z-[800] mt-1.5 w-56 rounded-[var(--radius-control)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-1.5 shadow-[var(--shadow-hard-md)]"
+              >
+                {WALLPAPER_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={wallpaperTheme === opt.id}
+                    onClick={() => {
+                      onSelectWallpaper(opt.id);
+                      setOpenMenu(null);
+                    }}
+                    className={`flex w-full items-center justify-between rounded-[4px] px-2.5 py-1.5 text-left text-xs font-semibold ${
+                      wallpaperTheme === opt.id
+                        ? 'bg-[var(--color-teal-tint)] text-[var(--color-ink-primary)]'
+                        : 'text-[var(--color-ink-primary)] hover:bg-[var(--color-surface-beige)]'
+                    }`}
+                  >
+                    <span>{opt.label}</span>
+                    {wallpaperTheme === opt.id ? <span aria-hidden="true">✓</span> : null}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+
+          <div className="relative">
+            <button
+              type="button"
               aria-expanded={openMenu === 'help'}
               aria-haspopup="menu"
               onClick={() => setOpenMenu((cur) => (cur === 'help' ? null : 'help'))}
-              className="rounded-[var(--radius-control)] px-2 py-1 hover:bg-[var(--color-teal-tint)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
+              className="rounded-[5px] px-2 py-1 hover:bg-[#E2D9C6] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
             >
               Help
             </button>
@@ -216,10 +282,10 @@ export function TopMenuBar({
               <div
                 role="menu"
                 aria-label="Workspace Help Menu"
-                className="absolute top-full left-0 z-[800] mt-1.5 w-64 rounded-[var(--radius-control)] border-2 border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-2 shadow-[var(--shadow-hard-md)]"
+                className="absolute top-full left-0 z-[800] mt-1.5 w-64 rounded-[var(--radius-control)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-2 shadow-[var(--shadow-hard-md)]"
               >
                 <p className="px-2 py-1 text-xs font-normal text-[var(--color-ink-secondary)]">
-                  Drag windows by title bar, resize bottom-right corner, or press Ctrl/Cmd+K for quick search.
+                  Drag windows by their title bar, resize corners, or press Ctrl/Cmd+K for quick app search.
                 </p>
                 <div className="my-1 border-t border-[var(--color-border-subtle)]" />
                 <button
@@ -239,8 +305,8 @@ export function TopMenuBar({
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-        <span className="hidden sm:inline-flex items-center gap-2" aria-hidden="true">
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+        <span className="hidden sm:inline-flex items-center gap-2 text-[var(--color-ink-primary)]" aria-hidden="true">
           <BatteryStatusIcon />
           <WifiStatusIcon />
         </span>
@@ -250,7 +316,7 @@ export function TopMenuBar({
           onClick={onOpenQuickLauncher}
           aria-label="Search applications (Ctrl+K)"
           title="Quick Launcher (Ctrl/Cmd+K)"
-          className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-2 py-1 text-xs font-semibold text-[var(--color-ink-primary)] hover:bg-[var(--color-surface-paper)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
+          className="inline-flex items-center gap-1 rounded-[5px] border border-[var(--color-border-strong)]/40 bg-[var(--color-surface-paper)] px-2 py-0.5 text-xs font-semibold text-[var(--color-ink-primary)] hover:bg-[var(--color-teal-tint)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
         >
           <SearchGlyphIcon className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Search</span>
@@ -260,12 +326,20 @@ export function TopMenuBar({
           type="button"
           onClick={onToggleReducedMotion}
           aria-pressed={reducedMotionOverride}
-          className="rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-2 py-1 text-xs font-semibold text-[var(--color-ink-primary)] hover:bg-[var(--color-surface-paper)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
+          className="rounded-[5px] border border-[var(--color-border-strong)]/40 bg-[var(--color-surface-paper)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--color-ink-primary)] hover:bg-[var(--color-teal-tint)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
         >
           Motion: {reducedMotionOverride ? 'Reduced' : 'Auto'}
         </button>
 
-        <span aria-label="System clock" className="tabular-nums">
+        <button
+          type="button"
+          onClick={handleFullScreenToggle}
+          className="hidden lg:inline-flex rounded-[5px] border border-[var(--color-border-strong)]/40 bg-[var(--color-surface-paper)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--color-ink-primary)] hover:bg-[var(--color-teal-tint)]"
+        >
+          Full Screen
+        </button>
+
+        <span aria-label="System clock" className="font-mono text-xs tabular-nums">
           {clockLabel}
         </span>
       </div>

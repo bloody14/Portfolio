@@ -24,6 +24,8 @@ export function renderRoute(ssgRoute: string): string {
   const appId = resolveAppFromRoute(ssgRoute);
   const routeComponents: AppComponentMap = {
     about: AboutApp,
+    projects: ProjectsApp,
+    terminal: TerminalApp,
     [appId]: SYNC_SERVER_COMPONENTS[appId]
   };
   return renderToString(<App ssgRoute={ssgRoute} routeComponents={routeComponents} />, {

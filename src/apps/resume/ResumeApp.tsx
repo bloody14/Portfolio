@@ -2,10 +2,10 @@ import { PORTFOLIO_FOUNDATION } from '../../data/verified/shell.ts';
 
 export function ResumeApp() {
   return (
-    <div className="space-y-4">
-      <section className="rounded-[var(--radius-control)] border-2 border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] p-4">
+    <div className="space-y-4 p-4 sm:p-5">
+      <section className="rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xl font-bold text-[var(--color-ink-primary)]">Resume & Achievements</h2>
+          <h2 className="text-lg font-bold text-[var(--color-ink-primary)]">Resume & Achievements</h2>
           <span className="rounded-full border border-[var(--color-border-strong)] bg-[var(--color-ochre-tint)] px-2.5 py-0.5 font-mono text-xs font-semibold text-[var(--color-ink-primary)]">
             Awaiting Verified PDF
           </span>
@@ -15,7 +15,7 @@ export function ResumeApp() {
         </p>
       </section>
 
-      <section className="space-y-2 rounded-[var(--radius-control)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-4">
+      <section className="space-y-2 rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-4">
         <h3 className="font-mono text-xs font-bold uppercase tracking-wide text-[var(--color-teal-primary)]">
           Verification Status Notice
         </h3>

@@ -47,14 +47,14 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background-color: var(--color-canvas);
+  background-color: #202326;
   color: var(--color-ink-primary);
   font-family: var(--font-sans);
 }
 
 .os-scrollbar::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
 }
 
 .os-scrollbar::-webkit-scrollbar-track {
@@ -67,10 +67,31 @@ body {
   border-radius: 9999px;
 }
 
-.os-desktop-grid {
-  background-color: var(--color-canvas);
+.os-terminal-scrollbar::-webkit-scrollbar {
+  width: 8px;
+}
+
+.os-terminal-scrollbar::-webkit-scrollbar-track {
+  background: #1B1D1B;
+}
+
+.os-terminal-scrollbar::-webkit-scrollbar-thumb {
+  background: #3E4541;
+  border-radius: 9999px;
+}
+
+.os-wallpaper-horizon {
+  background: linear-gradient(180deg, #CFE0ED 0%, #9EB8D1 38%, #6B8BA9 72%, #506C88 100%);
+}
+
+.os-wallpaper-parchment {
+  background-color: #F6F1E4;
   background-image: radial-gradient(rgba(46, 42, 38, 0.14) 1px, transparent 1px);
   background-size: 20px 20px;
+}
+
+.os-wallpaper-dusk {
+  background: linear-gradient(160deg, #272A36 0%, #3E3951 42%, #47686D 78%, #2E4145 100%);
 }
 
 @media (max-width: 767px) {

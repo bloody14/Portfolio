@@ -9,6 +9,7 @@ import {
   type WindowInstance
 } from '../store/useWindowStore.ts';
 import { AppErrorBoundary } from './AppErrorBoundary.tsx';
+import { DesktopWallpaper } from './DesktopWallpaper.tsx';
 import { TopMenuBar } from './TopMenuBar.tsx';
 import { DesktopIcons } from './DesktopIcons.tsx';
 import { FloatingDock } from './FloatingDock.tsx';
@@ -57,7 +58,9 @@ export function WorkspaceShell({
   const closeQuickLauncher = useStore(store, (s) => s.closeQuickLauncher);
 
   const reducedMotionOverride = usePreferencesStore((state) => state.reducedMotionOverride);
+  const wallpaperTheme = usePreferencesStore((state) => state.wallpaperTheme);
   const toggleReducedMotion = usePreferencesStore((state) => state.toggleReducedMotion);
+  const setWallpaperTheme = usePreferencesStore((state) => state.setWallpaperTheme);
   const hydratePreferences = usePreferencesStore((state) => state.hydratePreferences);
 
   const [clockLabel, setClockLabel] = useState<string>('--:--');
@@ -79,7 +82,7 @@ export function WorkspaceShell({
         const comp = await loadAppComponent(appId);
         setLoadedComponents((prev) => ({ ...prev, [appId]: comp }));
       } catch {
-        // Error boundary / fallback message remains visible cleanly
+        // Error boundary handles fallback cleanly
       }
     },
     [loadAppComponent]
@@ -173,7 +176,6 @@ export function WorkspaceShell({
     };
   }, [closeQuickLauncher, ensureComponentLoaded, openAppInStore, openQuickLauncher, store]);
 
-  // Keep deterministic JSX DOM order sorted strictly by openedAt so CSS zIndex switches never remount iframes/inputs
   const orderedWindows = Object.values(windows)
     .filter((win): win is WindowInstance => win !== undefined)
     .sort((a, b) => a.openedAt - b.openedAt);
@@ -184,7 +186,7 @@ export function WorkspaceShell({
         <LazyMotion features={domAnimation} strict>
           <div
             data-reduce-motion={reducedMotionOverride ? 'true' : 'false'}
-            className="min-h-[100dvh] bg-[var(--color-canvas)] p-0 text-[var(--color-ink-primary)] xl:p-4"
+            className="min-h-[100dvh] bg-[#1F2328] p-0 text-[var(--color-ink-primary)] xl:p-3"
           >
             <h1 className="sr-only">
               {PORTFOLIO_FOUNDATION.productName} — {PORTFOLIO_FOUNDATION.roleFocus}
@@ -201,13 +203,20 @@ export function WorkspaceShell({
               Skip to workspace
             </a>
 
-            <div className="relative flex min-h-[100dvh] flex-col overflow-hidden border-[var(--color-border-strong)] bg-[var(--color-canvas)] xl:h-[calc(100dvh-2rem)] xl:min-h-0 xl:rounded-[var(--radius-frame)] xl:border-2 xl:shadow-[var(--shadow-hard-frame)]">
+            <div className="relative flex min-h-[100dvh] flex-col overflow-hidden border-[var(--color-border-strong)] bg-[var(--color-canvas)] xl:h-[calc(100dvh-1.5rem)] xl:min-h-0 xl:rounded-[var(--radius-frame)] xl:border-2 xl:shadow-[var(--shadow-hard-frame)]">
+              <DesktopWallpaper theme={wallpaperTheme} />
+
               <TopMenuBar
                 clockLabel={clockLabel}
                 reducedMotionOverride={reducedMotionOverride}
+                wallpaperTheme={wallpaperTheme}
                 windows={windows}
                 activeWindowId={activeWindowId}
                 onToggleReducedMotion={toggleReducedMotion}
+                onSelectWallpaper={(theme) => {
+                  setWallpaperTheme(theme);
+                  setAnnouncement(`Wallpaper changed to ${theme}.`);
+                }}
                 onOpenApp={handleOpenApp}
                 onFocusApp={focusAppInStore}
                 onMinimizeAll={() => {
@@ -222,7 +231,17 @@ export function WorkspaceShell({
                 onOpenContact={openContactModal}
               />
 
-              <div className="os-desktop-grid relative flex flex-1 overflow-hidden">
+              <div className="relative z-10 flex flex-1 overflow-hidden">
+                <DesktopIcons
+                  activeWindowId={activeWindowId}
+                  onOpenApp={handleOpenApp}
+                  onOpenQuickLauncher={openQuickLauncher}
+                  onResetWorkspace={() => {
+                    resetWorkspace();
+                    setAnnouncement('Desktop layout reset.');
+                  }}
+                />
+
                 <main
                   ref={desktopCanvasRef}
                   id="active-app-content"
@@ -234,7 +253,7 @@ export function WorkspaceShell({
                       aria-label="Mobile Application Grid"
                       className="os-scrollbar h-full overflow-y-auto p-4 pb-24 md:hidden"
                     >
-                      <p className="mb-3 font-mono text-xs font-bold uppercase tracking-wide text-[var(--color-teal-primary)]">
+                      <p className="mb-3 inline-block rounded-[4px] border border-[#2B2723]/30 bg-[#FAF6ED]/90 px-2 py-0.5 font-mono text-xs font-bold uppercase tracking-wide text-[var(--color-teal-primary)]">
                         {PORTFOLIO_FOUNDATION.tagline}
                       </p>
                       <div className="grid grid-cols-2 gap-3">
@@ -243,10 +262,10 @@ export function WorkspaceShell({
                             key={app.id}
                             type="button"
                             onClick={() => handleOpenApp(app.id)}
-                            className="flex min-h-[96px] flex-col items-center justify-center gap-2 rounded-[var(--radius-window)] border-2 border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-3 shadow-[var(--shadow-hard-sm)] active:translate-y-0.5"
+                            className="flex min-h-[96px] flex-col items-center justify-center gap-2 rounded-[var(--radius-window)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)]/95 p-3 shadow-[var(--shadow-hard-sm)] active:translate-y-0.5"
                           >
-                            <AppGlyphIcon appId={app.id} className="h-8 w-8" />
-                            <span className="font-mono text-xs font-bold text-[var(--color-ink-primary)]">
+                            <AppGlyphIcon appId={app.id} className="h-9 w-9" />
+                            <span className="font-sans text-xs font-bold text-[var(--color-ink-primary)]">
                               {app.label}
                             </span>
                           </button>
@@ -254,19 +273,19 @@ export function WorkspaceShell({
                         <button
                           type="button"
                           onClick={openContactModal}
-                          className="flex min-h-[96px] flex-col items-center justify-center gap-2 rounded-[var(--radius-window)] border-2 border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] p-3 shadow-[var(--shadow-hard-sm)]"
+                          className="flex min-h-[96px] flex-col items-center justify-center gap-2 rounded-[var(--radius-window)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-beige)]/95 p-3 shadow-[var(--shadow-hard-sm)]"
                         >
-                          <ContactMailIcon className="h-8 w-8" />
-                          <span className="font-mono text-xs font-bold text-[var(--color-ink-primary)]">
+                          <ContactMailIcon className="h-9 w-9" />
+                          <span className="font-sans text-xs font-bold text-[var(--color-ink-primary)]">
                             Contact
                           </span>
                         </button>
                         <button
                           type="button"
                           onClick={openQuickLauncher}
-                          className="flex min-h-[96px] flex-col items-center justify-center gap-2 rounded-[var(--radius-window)] border-2 border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] p-3 shadow-[var(--shadow-hard-sm)]"
+                          className="flex min-h-[96px] flex-col items-center justify-center gap-2 rounded-[var(--radius-window)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-beige)]/95 p-3 shadow-[var(--shadow-hard-sm)]"
                         >
-                          <span className="font-mono text-xs font-bold text-[var(--color-ink-primary)]">
+                          <span className="font-sans text-xs font-bold text-[var(--color-ink-primary)]">
                             All Studios
                           </span>
                           <span className="font-mono text-[11px] text-[var(--color-ink-secondary)]">
@@ -305,7 +324,7 @@ export function WorkspaceShell({
                           {Comp !== undefined ? (
                             <Comp onOpenApp={handleOpenApp} onOpenContact={openContactModal} />
                           ) : (
-                            <p className="font-mono text-xs text-[var(--color-ink-secondary)]">
+                            <p className="p-4 font-mono text-xs text-[var(--color-ink-secondary)]">
                               Loading {descriptor?.label ?? win.id}...
                             </p>
                           )}
@@ -314,12 +333,6 @@ export function WorkspaceShell({
                     );
                   })}
                 </main>
-
-                <DesktopIcons
-                  activeWindowId={activeWindowId}
-                  onOpenApp={handleOpenApp}
-                  onOpenQuickLauncher={openQuickLauncher}
-                />
               </div>
 
               <FloatingDock
@@ -328,6 +341,10 @@ export function WorkspaceShell({
                 onDockAppClick={handleDockClick}
                 onOpenContact={openContactModal}
                 onOpenQuickLauncher={openQuickLauncher}
+                onResetWorkspace={() => {
+                  resetWorkspace();
+                  setAnnouncement('Desktop layout reset.');
+                }}
                 onShowMobileLauncher={() => minimizeAllInStore()}
               />
             </div>

@@ -33,7 +33,7 @@ const SAMPLE_VERIFIED_FIXTURE: readonly VerifiedProjectRecord[] = [
   }
 ];
 
-describe('Task 01.3 — Safe Simulated Terminal', () => {
+describe('Task 01.3R — Safe Simulated Terminal', () => {
   it('supports allowlisted commands and open_app side effects', () => {
     const help = executeTerminalCommand('help');
     expect(help.effect.type).toBe('none');
@@ -70,46 +70,45 @@ describe('Task 01.3 — Safe Simulated Terminal', () => {
   });
 });
 
-describe('Task 01.3 — Window Manager Lifecycle & Multi-Window Store', () => {
-  it('handles open, cascade, focus z-order, minimize, maximize/restore, close, and mobile bounds preservation', () => {
+describe('Task 01.3R — Window Manager Lifecycle & Overlapping Desktop Boot', () => {
+  it('boots 3 overlapping windows on desktop and preserves focus, minimize, maximize, restore, close, and mobile bounds', () => {
     const store = createWindowStore('about');
     expect(store.getState().activeWindowId).toBe('about');
-    const desktopBoundsBefore = store.getState().windows.about?.bounds;
+    expect(Object.keys(store.getState().windows)).toEqual(expect.arrayContaining(['about', 'terminal', 'projects']));
+    const desktopAboutBounds = store.getState().windows.about?.bounds;
 
-    store.getState().openApp('projects', 'Project Studio');
+    store.getState().focusApp('projects');
     expect(store.getState().activeWindowId).toBe('projects');
     expect((store.getState().windows.projects?.zIndex ?? 0) > (store.getState().windows.about?.zIndex ?? 0)).toBe(true);
 
-    store.getState().focusApp('about');
+    store.getState().toggleMaximizeApp('projects');
+    expect(store.getState().windows.projects?.mode).toBe('maximized');
+    store.getState().toggleMaximizeApp('projects');
+    expect(store.getState().windows.projects?.mode).toBe('normal');
+
+    store.getState().minimizeApp('projects');
+    expect(store.getState().windows.projects?.isMinimized).toBe(true);
     expect(store.getState().activeWindowId).toBe('about');
 
-    store.getState().toggleMaximizeApp('about');
-    expect(store.getState().windows.about?.mode).toBe('maximized');
-    store.getState().toggleMaximizeApp('about');
-    expect(store.getState().windows.about?.mode).toBe('normal');
-
-    store.getState().minimizeApp('about');
-    expect(store.getState().windows.about?.isMinimized).toBe(true);
-    expect(store.getState().activeWindowId).toBe('projects');
-
     store.getState().setWorkspaceDimensions(390, 844);
-    expect(store.getState().windows.about?.restoreBounds).toEqual(desktopBoundsBefore);
+    expect(store.getState().windows.about?.restoreBounds).toEqual(desktopAboutBounds);
 
+    store.getState().closeApp('about');
+    store.getState().closeApp('terminal');
     store.getState().closeApp('projects');
-    expect(store.getState().windows.projects).toBeUndefined();
     expect(store.getState().activeWindowId).toBeNull();
   });
 
   it('auto-maximizes new windows on tablet viewport widths (768..1023px)', () => {
     const store = createWindowStore('about');
     store.getState().setWorkspaceDimensions(820, 900);
-    store.getState().openApp('terminal', 'Terminal');
-    expect(store.getState().windows.terminal?.mode).toBe('maximized');
+    store.getState().openApp('resume', 'Resume');
+    expect(store.getState().windows.resume?.mode).toBe('maximized');
   });
 });
 
-describe('Task 01.3 — Interactive Desktop OS UI & Terminal Flows', () => {
-  it('launches windows via Dock & Desktop Shortcuts, toggles minimize/maximize/close, and runs terminal commands', () => {
+describe('Task 01.3R — Interactive Desktop OS UI & Terminal Flows', () => {
+  it('mounts 3 overlapping windows on /, runs terminal commands, launches Resume, switches themes, and toggles modals', () => {
     useTerminalStore.getState().clearOutput();
 
     render(
@@ -124,28 +123,28 @@ describe('Task 01.3 — Interactive Desktop OS UI & Terminal Flows', () => {
       />
     );
 
-    // About window is open by default
-    expect(screen.getByText(/About Me — Personal Developer OS/i)).toBeTruthy();
+    // Overlapping desktop trio mounted on initial desktop load
+    expect(screen.getByText('Finder — About Me')).toBeTruthy();
+    expect(screen.getByText('Project Studio')).toBeTruthy();
+    expect(screen.getByLabelText('Terminal Output')).toBeTruthy();
 
-    // Launch Terminal via Desktop Shortcut (ignoring multi-click event.detail > 1)
-    const terminalShortcut = screen.getByRole('button', { name: 'Open Terminal' });
-    fireEvent.click(terminalShortcut, { detail: 2 });
-    expect(screen.queryByLabelText('Terminal Output')).toBeNull();
-    fireEvent.click(terminalShortcut, { detail: 1 });
+    // Multi-click debounce on Resume desktop shortcut (ignores detail > 1)
+    const resumeShortcut = screen.getByRole('button', { name: 'Open Resume' });
+    fireEvent.click(resumeShortcut, { detail: 2 });
+    expect(screen.queryByText('Verification Status Notice')).toBeNull();
+    fireEvent.click(resumeShortcut, { detail: 1 });
+    expect(screen.getByText('Verification Status Notice')).toBeTruthy();
 
+    // Run `skills` inside Terminal
     const input = screen.getByPlaceholderText<HTMLInputElement>('help');
     fireEvent.change(input, { target: { value: 'skills' } });
     fireEvent.submit(input.closest('form')!);
     expect(screen.getByText(/Target Engineering Domains:/i)).toBeTruthy();
 
-    // Run `open projects` command inside terminal
-    fireEvent.change(input, { target: { value: 'open projects' } });
-    fireEvent.submit(input.closest('form')!);
-    expect(screen.getByText(/Verified Case Studies Awaiting Evidence/i)).toBeTruthy();
-
-    // Minimize and Close windows
-    fireEvent.click(screen.getByRole('button', { name: 'Minimize Projects' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Close Terminal' }));
+    // Switch Wallpaper Theme via TopMenuBar
+    fireEvent.click(screen.getByRole('button', { name: 'Switch Theme' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Dusk Cosmic Gradient' }));
+    expect(document.querySelector('.os-wallpaper-dusk')).toBeTruthy();
 
     // Open Contact modal via Dock button
     fireEvent.click(screen.getByRole('button', { name: 'Open Contact Modal' }));
@@ -161,8 +160,9 @@ describe('Task 01.3 — Interactive Desktop OS UI & Terminal Flows', () => {
 
   it('renders isolated SSR routes without cross-route window leakage', () => {
     const aboutHtml = renderRoute('/');
-    const terminalHtml = renderRoute('/terminal');
-    expect(aboutHtml).toContain('About Me — Personal Developer OS');
-    expect(terminalHtml).toContain('portfolio-sh');
+    const resumeHtml = renderRoute('/resume');
+    expect(aboutHtml).toContain('Finder — About Me');
+    expect(aboutHtml).toContain('portfolio-sh');
+    expect(resumeHtml).toContain('Resume &amp; Achievements');
   });
 });

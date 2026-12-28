@@ -102,17 +102,24 @@ export function TerminalApp({ onOpenApp, onOpenContact }: TerminalAppProps) {
   };
 
   return (
-    <div className="flex h-full min-h-[300px] flex-col gap-3">
-      <div className="flex shrink-0 flex-wrap items-center gap-1.5" aria-label="Quick Terminal Commands">
+    <div
+      onClick={() => inputRef.current?.focus()}
+      className="flex h-full min-h-[220px] flex-col bg-[var(--color-terminal-bg)] font-mono text-xs text-[var(--color-terminal-fg)] sm:text-sm"
+    >
+      <div
+        className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-white/10 bg-black/25 px-3 py-1.5"
+        aria-label="Quick Terminal Commands"
+      >
         {QUICK_CHIPS.map((cmd) => (
           <button
             key={cmd}
             type="button"
-            onClick={() => {
+            onClick={(e) => {
+              e.stopPropagation();
               runCommand(cmd);
               inputRef.current?.focus();
             }}
-            className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-2 py-1 font-mono text-xs font-semibold text-[var(--color-ink-primary)] hover:bg-[var(--color-teal-tint)]"
+            className="rounded-[4px] border border-white/15 bg-white/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#E8E2D4] hover:border-[#74B9BE] hover:bg-white/20"
           >
             {cmd}
           </button>
@@ -120,61 +127,56 @@ export function TerminalApp({ onOpenApp, onOpenContact }: TerminalAppProps) {
       </div>
 
       <div
-        onClick={() => inputRef.current?.focus()}
-        className="flex min-h-[240px] flex-1 flex-col overflow-hidden rounded-[var(--radius-control)] border-2 border-[var(--color-border-strong)] bg-[var(--color-terminal-bg)] font-mono text-xs sm:text-sm text-[var(--color-terminal-fg)] shadow-[var(--shadow-hard-sm)]"
+        ref={outputRef}
+        aria-label="Terminal Output"
+        className="os-terminal-scrollbar flex-1 space-y-1 overflow-y-auto px-3.5 py-2.5 leading-relaxed"
       >
-        <div
-          ref={outputRef}
-          aria-label="Terminal Output"
-          className="os-scrollbar flex-1 space-y-1 overflow-y-auto p-3.5 leading-relaxed"
-        >
-          {lines.map((line) => {
-            const colorClass =
-              line.kind === 'prompt'
-                ? 'font-semibold text-[var(--color-terminal-prompt)]'
-                : line.kind === 'accent'
-                  ? 'font-semibold text-[var(--color-terminal-accent)]'
-                  : line.kind === 'warn'
-                    ? 'text-[var(--color-terminal-warn)]'
-                    : line.kind === 'error'
-                      ? 'font-semibold text-[#F4978E]'
-                      : 'text-[var(--color-terminal-fg)]';
-            return (
-              <p key={line.id} className={`whitespace-pre-wrap break-words ${colorClass}`}>
-                {line.text}
-              </p>
-            );
-          })}
-        </div>
-
-        <form
-          onSubmit={handleSubmit}
-          className="flex items-center gap-2 border-t border-white/15 bg-black/25 px-3.5 py-2.5"
-        >
-          <label htmlFor="portfolio-sh-input" className="shrink-0 font-semibold text-[var(--color-terminal-prompt)]">
-            visitor@dev-os:~$
-          </label>
-          <input
-            id="portfolio-sh-input"
-            ref={inputRef}
-            type="text"
-            autoComplete="off"
-            spellCheck={false}
-            maxLength={MAX_TERMINAL_INPUT_CHARS}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="help"
-            className="min-w-0 flex-1 bg-transparent text-[var(--color-terminal-fg)] outline-none placeholder:text-[#9CA3AF]"
-          />
-          <button
-            type="submit"
-            className="rounded-[4px] border border-white/25 bg-white/10 px-2.5 py-1 text-xs font-semibold text-[var(--color-terminal-fg)] hover:bg-white/20"
-          >
-            Run
-          </button>
-        </form>
+        {lines.map((line) => {
+          const colorClass =
+            line.kind === 'prompt'
+              ? 'font-semibold text-[var(--color-terminal-prompt)]'
+              : line.kind === 'accent'
+                ? 'font-semibold text-[var(--color-terminal-accent)]'
+                : line.kind === 'warn'
+                  ? 'text-[var(--color-terminal-warn)]'
+                  : line.kind === 'error'
+                    ? 'font-semibold text-[#F4978E]'
+                    : 'text-[var(--color-terminal-fg)]';
+          return (
+            <p key={line.id} className={`whitespace-pre-wrap break-words ${colorClass}`}>
+              {line.text}
+            </p>
+          );
+        })}
       </div>
+
+      <form
+        onSubmit={handleSubmit}
+        className="flex shrink-0 items-center gap-2 border-t border-white/10 bg-black/30 px-3.5 py-2"
+      >
+        <label htmlFor="portfolio-sh-input" className="shrink-0 font-semibold text-[var(--color-terminal-prompt)]">
+          visitor@dev-os ~ %
+        </label>
+        <input
+          id="portfolio-sh-input"
+          ref={inputRef}
+          type="text"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={MAX_TERMINAL_INPUT_CHARS}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="help"
+          className="min-w-0 flex-1 bg-transparent text-[var(--color-terminal-fg)] caret-[#74B9BE] outline-none placeholder:text-[#8E9692]"
+        />
+        <button
+          type="submit"
+          className="rounded-[4px] border border-white/25 bg-white/10 px-2 py-0.5 text-xs font-semibold text-[var(--color-terminal-fg)] hover:bg-white/20"
+        >
+          Run
+        </button>
+      </form>
     </div>
   );
 }

@@ -60,10 +60,10 @@ const MIN_VISIBLE_TITLEBAR_X = 160;
 const DOCK_RESERVE_PX = 76;
 
 const DEFAULT_APP_SIZES: Readonly<Partial<Record<AppId, { width: number; height: number }>>> = {
-  about: { width: 740, height: 530 },
-  projects: { width: 780, height: 500 },
-  resume: { width: 720, height: 480 },
-  terminal: { width: 680, height: 430 }
+  about: { width: 470, height: 430 },
+  projects: { width: 470, height: 280 },
+  resume: { width: 680, height: 460 },
+  terminal: { width: 520, height: 300 }
 };
 
 function getTitleForApp(id: AppId, overrideTitle?: string): string {
@@ -131,10 +131,60 @@ export function createInitialWindowState(initialAppId: AppId = 'about'): {
   activeWindowId: AppId | null;
   nextZIndex: number;
 } {
+  if (initialAppId === 'about') {
+    const aboutBounds: WindowBounds = { x: 28, y: 40, width: 470, height: 435 };
+    const terminalBounds: WindowBounds = { x: 528, y: 24, width: 515, height: 295 };
+    const projectsBounds: WindowBounds = { x: 618, y: 246, width: 465, height: 280 };
+
+    return {
+      windows: {
+        terminal: {
+          id: 'terminal',
+          title: 'Terminal',
+          mode: 'normal',
+          isMinimized: false,
+          zIndex: 100,
+          bounds: terminalBounds,
+          restoreBounds: terminalBounds,
+          minWidth: DEFAULT_MIN_WIDTH,
+          minHeight: DEFAULT_MIN_HEIGHT,
+          openedAt: 1
+        },
+        projects: {
+          id: 'projects',
+          title: 'Project Studio',
+          mode: 'normal',
+          isMinimized: false,
+          zIndex: 101,
+          bounds: projectsBounds,
+          restoreBounds: projectsBounds,
+          minWidth: DEFAULT_MIN_WIDTH,
+          minHeight: DEFAULT_MIN_HEIGHT,
+          openedAt: 2
+        },
+        about: {
+          id: 'about',
+          title: 'Finder — About Me',
+          mode: 'normal',
+          isMinimized: false,
+          zIndex: 102,
+          bounds: aboutBounds,
+          restoreBounds: aboutBounds,
+          minWidth: DEFAULT_MIN_WIDTH,
+          minHeight: DEFAULT_MIN_HEIGHT,
+          openedAt: 3
+        }
+      },
+      focusOrder: ['terminal', 'projects', 'about'],
+      activeWindowId: 'about',
+      nextZIndex: 103
+    };
+  }
+
   const preferredSize = DEFAULT_APP_SIZES[initialAppId] ?? { width: 720, height: 460 };
   const initialBounds: WindowBounds = {
     x: 42,
-    y: 24,
+    y: 28,
     width: preferredSize.width,
     height: preferredSize.height
   };
@@ -383,14 +433,19 @@ function createWindowStateCreator(initialAppId: AppId = 'about', initialProjectS
     resetWorkspace: () => {
       const state = get();
       const resetBoot = createInitialWindowState('about');
-      const clampedAbout = resetBoot.windows.about
-        ? {
-            ...resetBoot.windows.about,
-            bounds: clampWindowBounds(resetBoot.windows.about.bounds, state.workspace)
-          }
-        : undefined;
+      const clampedWindows: Partial<Record<AppId, WindowInstance>> = {};
+      for (const win of Object.values(resetBoot.windows)) {
+        if (win !== undefined) {
+          const clamped = clampWindowBounds(win.bounds, state.workspace, win.minWidth, win.minHeight);
+          clampedWindows[win.id] = {
+            ...win,
+            bounds: clamped,
+            restoreBounds: clamped
+          };
+        }
+      }
       set({
-        windows: clampedAbout ? { about: clampedAbout } : resetBoot.windows,
+        windows: clampedWindows,
         focusOrder: resetBoot.focusOrder,
         activeWindowId: resetBoot.activeWindowId,
         nextZIndex: resetBoot.nextZIndex,

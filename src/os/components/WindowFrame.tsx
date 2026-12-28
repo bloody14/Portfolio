@@ -3,7 +3,6 @@ import * as m from 'motion/react-m';
 import type { AppDescriptor } from '../registry.ts';
 import { clampWindowBounds, type WindowBounds, type WindowInstance } from '../store/useWindowStore.ts';
 import { IntegrityBadge } from '../../components/ui/IntegrityBadge.tsx';
-import { AppGlyphIcon } from '../../components/icons/OsIcons.tsx';
 
 export interface WindowFrameProps {
   readonly instance: WindowInstance;
@@ -21,24 +20,6 @@ export interface WindowFrameProps {
 
 const DRAG_THRESHOLD_PX = 4;
 
-function getTitleBarClass(appId: string, isActive: boolean): string {
-  if (!isActive) {
-    return 'bg-[var(--color-surface-beige)] text-[var(--color-ink-primary)]';
-  }
-  switch (appId) {
-    case 'projects':
-    case 'resume':
-      return 'bg-[var(--color-ochre-folder)] text-[var(--color-ink-primary)]';
-    case 'terminal':
-    case 'rag-lab':
-    case 'agent-mcp-studio':
-    case 'llm-studio':
-      return 'bg-[var(--color-sage-tint)] text-[var(--color-ink-primary)]';
-    default:
-      return 'bg-[var(--color-teal-bar)] text-[var(--color-ink-primary)]';
-  }
-}
-
 export function WindowFrame({
   instance,
   descriptor,
@@ -54,6 +35,7 @@ export function WindowFrame({
 }: WindowFrameProps) {
   const outerRef = useRef<HTMLDivElement | null>(null);
   const titleId = `win-title-${instance.id}`;
+  const isTerminal = instance.id === 'terminal';
 
   const dragSessionRef = useRef<{
     active: boolean;
@@ -157,7 +139,7 @@ export function WindowFrame({
         event.currentTarget.releasePointerCapture(event.pointerId);
       }
     } catch {
-      // ignore if already released
+      // ignore
     }
     if (revert) {
       if (outerRef.current !== null) {
@@ -240,11 +222,10 @@ export function WindowFrame({
     onUpdateBounds(session.currentBounds);
   };
 
-  const mobileVisibilityClass = isActive && !instance.isMinimized
-    ? 'os-window-mobile-active'
-    : 'os-window-mobile-inactive';
-
+  const mobileVisibilityClass =
+    isActive && !instance.isMinimized ? 'os-window-mobile-active' : 'os-window-mobile-inactive';
   const minimizedDesktopClass = instance.isMinimized ? 'md:pointer-events-none md:hidden' : '';
+  const windowLabel = descriptor?.label ?? instance.id;
 
   return (
     <div
@@ -268,9 +249,10 @@ export function WindowFrame({
         role="region"
         aria-labelledby={titleId}
         onPointerDown={onFocus}
-        className={`relative flex h-full w-full flex-col overflow-hidden rounded-[var(--radius-window)] border-2 border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] ${
-          isActive ? 'shadow-[var(--shadow-hard-md)]' : 'shadow-[var(--shadow-hard-inactive)]'
-        }`}
+        style={{
+          boxShadow: isActive ? 'var(--shadow-window-active)' : 'var(--shadow-window-idle)'
+        }}
+        className="relative flex h-full w-full flex-col overflow-hidden rounded-[var(--radius-window)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)]"
       >
         <div
           onPointerDown={handleTitlePointerDown}
@@ -284,61 +266,71 @@ export function WindowFrame({
             }
           }}
           style={{ touchAction: 'none' }}
-          className={`flex h-[var(--titlebar-height)] shrink-0 cursor-grab select-none items-center justify-between gap-2 border-b-2 border-[var(--color-border-strong)] px-2.5 active:cursor-grabbing ${getTitleBarClass(
-            instance.id,
-            isActive
-          )}`}
+          className={`grid h-[var(--titlebar-height)] shrink-0 cursor-grab select-none grid-cols-[auto_1fr_auto] items-center gap-2 border-b border-[var(--color-border-strong)] px-3 active:cursor-grabbing ${
+            isActive ? 'bg-[#EFE8D8]' : 'bg-[#E5DEC9]'
+          }`}
         >
-          <div className="flex min-w-0 items-center gap-2">
-            <AppGlyphIcon appId={instance.id} className="h-5 w-5 shrink-0" />
-            <h2 id={titleId} className="truncate font-mono text-xs font-semibold sm:text-sm">
-              {instance.title}
-            </h2>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="group flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={`Close ${windowLabel}`}
+              title={`Close ${windowLabel}`}
+              className="inline-flex h-7 w-7 lg:h-5 lg:w-5 items-center justify-center rounded-full border border-[#2B2723]/75 bg-[#E06C5A] text-[10px] font-bold text-[#1D1E1C] transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
+            >
+              <span aria-hidden="true" className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                ×
+              </span>
+            </button>
             <button
               type="button"
               onClick={onMinimize}
-              aria-label={`Minimize ${descriptor?.label ?? instance.id}`}
-              title="Minimize window"
-              className="inline-flex h-9 w-9 lg:h-7 lg:w-7 items-center justify-center rounded-[var(--radius-control)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] font-mono text-sm font-bold text-[var(--color-ink-primary)] transition-transform hover:bg-[var(--color-surface-beige)] active:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
+              aria-label={`Minimize ${windowLabel}`}
+              title={`Minimize ${windowLabel}`}
+              className="inline-flex h-7 w-7 lg:h-5 lg:w-5 items-center justify-center rounded-full border border-[#2B2723]/75 bg-[#E6B85C] text-[10px] font-bold text-[#1D1E1C] transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
             >
-              <span aria-hidden="true">_</span>
+              <span aria-hidden="true" className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                −
+              </span>
             </button>
             <button
               type="button"
               onClick={onToggleMaximize}
-              aria-label={`${instance.mode === 'maximized' ? 'Restore' : 'Maximize'} ${descriptor?.label ?? instance.id}`}
+              aria-label={`${instance.mode === 'maximized' ? 'Restore' : 'Maximize'} ${windowLabel}`}
               title={instance.mode === 'maximized' ? 'Restore window' : 'Maximize window'}
-              className="hidden md:inline-flex h-9 w-9 lg:h-7 lg:w-7 items-center justify-center rounded-[var(--radius-control)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] font-mono text-xs font-bold text-[var(--color-ink-primary)] transition-transform hover:bg-[var(--color-surface-beige)] active:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
+              className="hidden md:inline-flex h-7 w-7 lg:h-5 lg:w-5 items-center justify-center rounded-full border border-[#2B2723]/75 bg-[#6EA379] text-[10px] font-bold text-[#1D1E1C] transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
             >
-              <span aria-hidden="true">{instance.mode === 'maximized' ? '❐' : '□'}</span>
+              <span aria-hidden="true" className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                +
+              </span>
             </button>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={`Close ${descriptor?.label ?? instance.id}`}
-              title="Close window"
-              className="inline-flex h-9 w-9 lg:h-7 lg:w-7 items-center justify-center rounded-[var(--radius-control)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] font-mono text-sm font-bold text-[var(--color-ink-primary)] transition-colors hover:bg-[var(--color-terracotta)] hover:text-[var(--color-ink-inverse)] active:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
-            >
-              <span aria-hidden="true">×</span>
-            </button>
+          </div>
+
+          <h2
+            id={titleId}
+            className="truncate text-center font-sans text-xs font-bold tracking-tight text-[var(--color-ink-primary)] sm:text-sm"
+          >
+            {instance.title}
+          </h2>
+
+          <div className="flex items-center justify-end gap-1.5">
+            {descriptor?.integrityTier ? (
+              <span className="hidden sm:inline-flex">
+                <IntegrityBadge tier={descriptor.integrityTier} />
+              </span>
+            ) : (
+              <span className="w-8" aria-hidden="true" />
+            )}
           </div>
         </div>
 
-        {descriptor?.integrityTier ? (
-          <div className="flex min-h-[28px] shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border-strong)] bg-[var(--color-surface-subtle)] px-3 py-1">
-            <IntegrityBadge tier={descriptor.integrityTier} />
-            <span className="font-mono text-xs text-[var(--color-ink-primary)]">
-              Simulated client environment — no remote execution
-            </span>
-          </div>
-        ) : null}
-
         <div
           style={{ touchAction: 'pan-y' }}
-          className="os-scrollbar flex-1 overflow-y-auto bg-[var(--color-surface-paper)] p-4 sm:p-5"
+          className={`flex-1 overflow-y-auto ${
+            isTerminal
+              ? 'os-terminal-scrollbar bg-[var(--color-terminal-bg)] p-0'
+              : 'os-scrollbar bg-[var(--color-surface-paper)] p-0'
+          }`}
         >
           {children}
         </div>
@@ -346,13 +338,15 @@ export function WindowFrame({
         {instance.mode !== 'maximized' ? (
           <button
             type="button"
-            aria-label={`Resize ${descriptor?.label ?? instance.id} window`}
+            aria-label={`Resize ${windowLabel} window`}
             onPointerDown={handleResizePointerDown}
             onPointerMove={handleResizePointerMove}
             onPointerUp={(e) => finishResize(e, false)}
             onPointerCancel={(e) => finishResize(e, true)}
             style={{ touchAction: 'none' }}
-            className="hidden lg:flex absolute right-0.5 bottom-0.5 h-4 w-4 cursor-nwse-resize items-end justify-end p-0.5 text-[var(--color-ink-secondary)] hover:text-[var(--color-ink-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-teal-primary)]"
+            className={`hidden lg:flex absolute right-0.5 bottom-0.5 h-4 w-4 cursor-nwse-resize items-end justify-end p-0.5 focus-visible:outline-2 focus-visible:outline-[var(--color-teal-primary)] ${
+              isTerminal ? 'text-[#9CA3AF] hover:text-white' : 'text-[var(--color-ink-secondary)] hover:text-[var(--color-ink-primary)]'
+            }`}
           >
             <svg viewBox="0 0 12 12" fill="none" aria-hidden="true" className="h-3 w-3">
               <path d="M10.5 3.5L3.5 10.5M10.5 7.5L7.5 10.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />

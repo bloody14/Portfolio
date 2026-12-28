@@ -1,19 +1,21 @@
 import type { AppId } from './data/verified/types.ts';
 import type { AppComponent, AppComponentMap } from './os/registry.ts';
 import { AboutApp } from './apps/about/AboutApp.tsx';
+import { ProjectsApp } from './apps/projects/ProjectsApp.tsx';
+import { TerminalApp } from './apps/terminal/TerminalApp.tsx';
 
 export type DynamicAppLoader = () => Promise<{ default: AppComponent }>;
 
 export const ROUTE_COMPONENT_LOADERS: Readonly<Record<AppId, DynamicAppLoader>> = {
   about: () => Promise.resolve({ default: AboutApp }),
-  projects: async () => ({ default: (await import('./apps/projects/ProjectsApp.tsx')).ProjectsApp }),
+  projects: () => Promise.resolve({ default: ProjectsApp }),
+  terminal: () => Promise.resolve({ default: TerminalApp }),
   resume: async () => ({ default: (await import('./apps/resume/ResumeApp.tsx')).ResumeApp }),
-  terminal: async () => ({ default: (await import('./apps/terminal/TerminalApp.tsx')).TerminalApp }),
-  'backend-studio': async () => ({ default: (await import('./apps/projects/ProjectsApp.tsx')).ProjectsApp }),
-  'system-design': async () => ({ default: (await import('./apps/projects/ProjectsApp.tsx')).ProjectsApp }),
-  'rag-lab': async () => ({ default: (await import('./apps/projects/ProjectsApp.tsx')).ProjectsApp }),
-  'agent-mcp-studio': async () => ({ default: (await import('./apps/projects/ProjectsApp.tsx')).ProjectsApp }),
-  'llm-studio': async () => ({ default: (await import('./apps/projects/ProjectsApp.tsx')).ProjectsApp })
+  'backend-studio': () => Promise.resolve({ default: ProjectsApp }),
+  'system-design': () => Promise.resolve({ default: ProjectsApp }),
+  'rag-lab': () => Promise.resolve({ default: ProjectsApp }),
+  'agent-mcp-studio': () => Promise.resolve({ default: ProjectsApp }),
+  'llm-studio': () => Promise.resolve({ default: ProjectsApp })
 };
 
 export async function loadAppComponentById(appId: AppId): Promise<AppComponent> {
@@ -22,9 +24,14 @@ export async function loadAppComponentById(appId: AppId): Promise<AppComponent> 
 }
 
 export async function preloadAppComponentMap(appId: AppId): Promise<AppComponentMap> {
-  if (appId === 'about') {
-    return { about: AboutApp };
+  const baseMap: Record<string, AppComponent> = {
+    about: AboutApp,
+    projects: ProjectsApp,
+    terminal: TerminalApp
+  };
+  if (baseMap[appId] !== undefined) {
+    return baseMap as AppComponentMap;
   }
   const loaded = await loadAppComponentById(appId);
-  return { about: AboutApp, [appId]: loaded };
+  return { ...(baseMap as AppComponentMap), [appId]: loaded };
 }
