@@ -13,7 +13,7 @@ import { PersonalApp } from '../src/apps/personal/PersonalApp.tsx';
 import { RagStudioApp } from '../src/apps/labs/RagStudioApp.tsx';
 import { useTerminalStore } from '../src/apps/terminal/useTerminalStore.ts';
 import { renderRoute } from '../src/entry-server.tsx';
-import { PORTFOLIO_FOUNDATION } from '../src/data/verified/shell.ts';
+import { OWNER_CONTACTS, PORTFOLIO_FOUNDATION } from '../src/data/verified/shell.ts';
 import { DRAFT_PROJECT_CASE_STUDIES } from '../src/data/verified/candidateCaseStudies.ts';
 import { EDITABLE_OWNER_CONTENT } from '../src/data/verified/ownerContent.ts';
 import { TECHNICAL_EXPERTISE_GROUPS } from '../src/data/verified/expertise.ts';
@@ -209,12 +209,14 @@ describe('Task 01.7 Content Integrity — Verified Gate ([]), 13-Field Case Stud
     expect(TECHNICAL_EXPERTISE_GROUPS.map((g) => g.code)).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I']);
   });
 
-  it('renders Kundan Kumar About hero, NIMS 2027 bio, Expertise explorer & DevOps Basics without fake resume CTA', () => {
+  it('renders Kundan Kumar About hero, NIMS 2027 bio, Expertise explorer, DevOps Basics & temporary PDF link', () => {
     render(<AboutApp />);
     expect(screen.getAllByText('Kundan Kumar').length).toBeGreaterThan(0);
     expect(screen.getByText(/First-Time Visitor Guide — How to Use This Portfolio OS/i)).toBeTruthy();
     expect(screen.getByRole('link', { name: /GitHub Profile/i })).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /Resume PDF/i })).toBeNull();
+    const aboutResumeLink = screen.getByRole('link', { name: /Resume \(Temp PDF\)/i });
+    expect(aboutResumeLink.getAttribute('href')).toBe('/resume.pdf');
+    expect(aboutResumeLink.getAttribute('download')).toBe('Kundan_Kumar_Resume.pdf');
 
     fireEvent.click(screen.getByRole('button', { name: /About & Focus/i }));
     expect(screen.getByText(/NIMS University, Jaipur, graduating in 2027/i)).toBeTruthy();
@@ -251,16 +253,29 @@ describe('Task 01.7 Content Integrity — Verified Gate ([]), 13-Field Case Stud
     expect(screen.getByText(/Verified Case Studies Awaiting Owner Sign-Off \(0 promoted\)/i)).toBeTruthy();
   });
 
-  it('renders SIH provisional recognition, configurable ICIH card, verified Contacts, hidden Resume PDF, and DevOps Studio tab', () => {
+  it('renders SIH provisional recognition, ICIH card, LinkedIn/Repo contacts, temporary Resume PDF CTA & DevOps tab', () => {
+    expect(OWNER_CONTACTS.linkedinUrl).toBe('https://www.linkedin.com/in/kundan-kumar-95b72824a');
+    expect(OWNER_CONTACTS.portfolioRepositoryUrl).toBe('https://github.com/bloody14/Portfolio');
+    expect(OWNER_CONTACTS.resumePdfUrl).toBe('/resume.pdf');
+
     render(<ResumeApp />);
     expect(screen.getByText(/Team NEXROUTE/i)).toBeTruthy();
     expect(screen.getByText(/NOT be represented as a national-level winner or finalist/i)).toBeTruthy();
     expect(screen.getByRole('link', { name: /View Certificate/i })).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /Download Resume PDF/i })).toBeNull();
+    const downloadLink = screen.getByRole('link', { name: /Download Temporary Resume \(PDF\)/i });
+    expect(downloadLink.getAttribute('href')).toBe('/resume.pdf');
+    expect(downloadLink.getAttribute('download')).toBe('Kundan_Kumar_Resume.pdf');
+    expect(screen.getByText(/Temporary Resume Attached \(Will Be Revised Later\)/i)).toBeTruthy();
 
     render(<ContactModal isOpen onClose={() => undefined} />);
     expect(screen.getByRole('link', { name: /SINGHKUNDAN620519@GMAIL\.COM/i })).toBeTruthy();
-    expect(screen.getByRole('link', { name: /github\.com\/bloody14/i })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /^github\.com\/bloody14\s*↗$/i })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /kundan-kumar-95b72824a/i }).getAttribute('href')).toBe(
+      'https://www.linkedin.com/in/kundan-kumar-95b72824a'
+    );
+    expect(screen.getByRole('link', { name: /github\.com\/bloody14\/Portfolio/i }).getAttribute('href')).toBe(
+      'https://github.com/bloody14/Portfolio'
+    );
 
     render(<BackendStudioApp />);
     fireEvent.click(screen.getByRole('tab', { name: /5\. DevOps Basics & CI\/CD/i }));

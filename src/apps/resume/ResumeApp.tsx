@@ -21,12 +21,13 @@ export function ResumeApp() {
           </div>
 
           {OWNER_CONTACTS.resumePdfUrl !== null ? (
-            <ExternalLink
+            <a
               href={OWNER_CONTACTS.resumePdfUrl}
-              className="inline-flex items-center rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-ochre-folder)] px-3 py-1.5 font-mono text-xs font-bold text-[var(--color-ink-primary)] shadow-[1px_1px_0px_#2B2723]"
+              download={OWNER_CONTACTS.resumeDownloadFilename}
+              className="inline-flex items-center rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-ochre-folder)] px-3 py-1.5 font-mono text-xs font-bold text-[var(--color-ink-primary)] shadow-[1px_1px_0px_#2B2723] hover:bg-[var(--color-ochre-tint)]"
             >
-              Download Resume PDF ↗
-            </ExternalLink>
+              Download Temporary Resume (PDF) ↓
+            </a>
           ) : (
             <span className="rounded-full border border-[var(--color-border-strong)] bg-[var(--color-ochre-tint)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--color-ink-primary)]">
               Resume PDF Slot Reserved
@@ -128,11 +129,23 @@ export function ResumeApp() {
         ))}
       </section>
 
-      <section className="rounded-[var(--radius-control)] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-beige)]/65 p-3">
-        <p className="font-mono text-[11px] font-bold text-[var(--color-ink-primary)]">Resume PDF Space Reserved</p>
-        <p className="mt-1 text-xs text-[var(--color-ink-secondary)]">
-          The downloadable PDF button stays intentionally hidden until a verified resume file is supplied in{' '}
-          <code className="font-mono text-[11px]">OWNER_CONTACTS.resumePdfUrl</code>.
+      <section className="rounded-[var(--radius-control)] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-beige)]/65 p-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-mono text-xs font-bold text-[var(--color-ink-primary)]">
+            {OWNER_CONTACTS.resumePdfUrl !== null
+              ? 'Temporary Resume Attached (Will Be Revised Later)'
+              : 'Resume PDF Space Reserved'}
+          </p>
+          {OWNER_CONTACTS.resumePdfUrl !== null ? (
+            <span className="rounded-[4px] border border-[var(--color-border-subtle)] bg-[var(--color-ochre-tint)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--color-ink-primary)]">
+              {OWNER_CONTACTS.resumePdfUrl} → {OWNER_CONTACTS.resumeDownloadFilename}
+            </span>
+          ) : null}
+        </div>
+        <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-ink-secondary)]">
+          {OWNER_CONTACTS.resumePdfUrl !== null
+            ? 'This PDF reflects an earlier resume snapshot preserved unmodified as a temporary download while an updated AI/ML & Backend Engineering version is prepared. Replacing public/resume.pdf updates the file automatically without code edits.'
+            : 'The downloadable PDF button stays intentionally hidden until a verified resume file is supplied in OWNER_CONTACTS.resumePdfUrl.'}
         </p>
       </section>
     </div>

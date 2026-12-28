@@ -182,12 +182,13 @@ export function AboutApp({ onOpenApp, onOpenContact }: AboutAppProps) {
                 Contact Me
               </button>
               {OWNER_CONTACTS.resumePdfUrl !== null ? (
-                <ExternalLink
+                <a
                   href={OWNER_CONTACTS.resumePdfUrl}
-                  className="inline-flex items-center rounded-[5px] border border-[var(--color-border-strong)] bg-[var(--color-sage-tint)] px-3.5 py-2 font-mono text-sm font-bold text-[var(--color-ink-primary)]"
+                  download={OWNER_CONTACTS.resumeDownloadFilename}
+                  className="inline-flex items-center rounded-[5px] border border-[var(--color-border-strong)] bg-[var(--color-sage-tint)] px-3.5 py-2 font-mono text-sm font-bold text-[var(--color-ink-primary)] hover:bg-[var(--color-ochre-tint)]"
                 >
-                  Resume PDF ↗
-                </ExternalLink>
+                  Resume (Temp PDF) ↓
+                </a>
               ) : null}
             </div>
 

@@ -220,7 +220,13 @@ const COMMAND_REGISTRY: ReadonlyMap<string, CommandHandler> = Object.freeze(
           { kind: 'accent', text: `${OWNER_IDENTITY.name} — Credentials & Achievements:` },
           { kind: 'info', text: `  Education: ${OWNER_IDENTITY.educationDegree}, ${OWNER_IDENTITY.university} (${OWNER_IDENTITY.graduationYear})` },
           { kind: 'info', text: `  SIH 2026 : ${OWNER_ACHIEVEMENTS[0]?.teamName ?? 'NEXROUTE'} — ${OWNER_ACHIEVEMENTS[0]?.distinction ?? ''}` },
-          { kind: 'warn', text: '  Resume PDF slot reserved (download CTA stays hidden until PDF uploaded).' },
+          {
+            kind: OWNER_CONTACTS.resumePdfUrl !== null ? 'info' : 'warn',
+            text:
+              OWNER_CONTACTS.resumePdfUrl !== null
+                ? `  Resume PDF: ${OWNER_CONTACTS.resumePdfUrl} (${OWNER_CONTACTS.resumeDownloadFilename}) — temporary PDF active.`
+                : '  Resume PDF slot reserved (download CTA stays hidden until PDF uploaded).'
+          },
           { kind: 'info', text: '  Run "open resume" to view SIH 2026 & ICIH certificate details.' }
         ]
       })

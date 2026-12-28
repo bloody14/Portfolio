@@ -26,18 +26,25 @@ export const OWNER_IDENTITY: OwnerIdentityConfig = {
 };
 
 /**
- * Editable Contact & Resume Readiness Configuration (Task 01.7 Section 5).
- * Set `resumePdfUrl` to a local redacted asset path (e.g. '/resume/kundan-kumar-resume.pdf')
- * once ready; UI download buttons stay hidden while `resumePdfUrl === null`.
+ * Editable Contact & Resume Readiness Configuration (Task 01.8).
+ *
+ * TEMPORARY RESUME NOTICE:
+ * - `resumePdfUrl` currently points to `/resume.pdf` (`public/resume.pdf`), which holds the owner's
+ *   earlier resume integrated strictly as a TEMPORARY downloadable version.
+ * - Kundan Kumar plans to revise this PDF later to align with AI/ML & Backend Engineering positioning.
+ * - To replace it later without modifying application code, overwrite `public/resume.pdf` in-place
+ *   (or set `resumePdfUrl: null` to hide the download CTA again).
  */
 export const OWNER_CONTACTS: OwnerContactsConfig = {
   name: 'Kundan Kumar',
   email: 'SINGHKUNDAN620519@GMAIL.COM',
   githubUrl: 'https://github.com/bloody14',
+  portfolioRepositoryUrl: 'https://github.com/bloody14/Portfolio',
   linkedinUrl: 'https://www.linkedin.com/in/kundan-kumar-95b72824a',
   icihFolderUrl: 'https://drive.google.com/drive/folders/1sr5rDe8BDcGBxTYizQq37j2uTYbi5vDx?usp=sharing',
   assetFlowLiveUrl: 'https://assetflow-ai-web.onrender.com',
-  resumePdfUrl: null
+  resumePdfUrl: '/resume.pdf',
+  resumeDownloadFilename: 'Kundan_Kumar_Resume.pdf'
 };
 
 export const OWNER_ACHIEVEMENTS: readonly AchievementEntry[] = [
@@ -84,6 +91,6 @@ export const PORTFOLIO_FOUNDATION: PortfolioFoundationConfig = {
   tagline: 'Build. Explore. Innovate.',
   roleFocus: 'AI Engineer | Backend Engineer',
   canonicalOriginNotice:
-    'Kundan Kumar · B.Tech CSE (NIMS Univ. 2027) · Content Integrity Gate Active (0 Promoted Verified / 2 Staged Case Studies · Resume PDF Pending)',
+    'Kundan Kumar · B.Tech CSE (NIMS Univ. 2027) · Content Integrity Gate Active (0 Promoted Verified / 2 Staged Case Studies · Temporary Resume PDF Active)',
   verifiedProjects: []
 };

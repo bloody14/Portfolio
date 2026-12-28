@@ -101,6 +101,16 @@ export function ContactModal({ isOpen, onClose }: ContactModalProps) {
             </li>
 
             <li className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-3 py-2">
+              <span className="font-mono font-bold text-[var(--color-ink-primary)]">Portfolio Repo</span>
+              <ExternalLink
+                href={OWNER_CONTACTS.portfolioRepositoryUrl}
+                className="font-mono font-semibold text-[var(--color-teal-primary)] underline"
+              >
+                github.com/bloody14/Portfolio ↗
+              </ExternalLink>
+            </li>
+
+            <li className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-3 py-2">
               <span className="font-mono font-bold text-[var(--color-ink-primary)]">ICIH Credentials</span>
               <ExternalLink
                 href={OWNER_CONTACTS.icihFolderUrl}
@@ -112,7 +122,8 @@ export function ContactModal({ isOpen, onClose }: ContactModalProps) {
           </ul>
 
           <p className="text-xs text-[var(--color-ink-secondary)]">
-            All external links pass strict HTTPS/mailto protocol sanitization. Resume PDF link activates when uploaded.
+            All external links pass strict HTTPS/mailto protocol sanitization. Temporary resume download stays inside{' '}
+            <code className="font-mono">Resume</code>.
           </p>
         </div>
       </div>

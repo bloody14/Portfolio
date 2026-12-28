@@ -85,10 +85,12 @@ export interface OwnerContactsConfig {
   readonly name: string;
   readonly email: string;
   readonly githubUrl: string;
+  readonly portfolioRepositoryUrl: string;
   readonly linkedinUrl: string;
   readonly icihFolderUrl: string;
   readonly assetFlowLiveUrl: string;
   readonly resumePdfUrl: string | null;
+  readonly resumeDownloadFilename: string;
 }
 
 export interface AchievementEntry {

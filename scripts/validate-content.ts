@@ -150,6 +150,7 @@ if (
 for (const externalUrl of [
   `mailto:${OWNER_CONTACTS.email}`,
   OWNER_CONTACTS.githubUrl,
+  OWNER_CONTACTS.portfolioRepositoryUrl,
   OWNER_CONTACTS.linkedinUrl,
   OWNER_CONTACTS.icihFolderUrl,
   OWNER_CONTACTS.assetFlowLiveUrl,
@@ -157,6 +158,14 @@ for (const externalUrl of [
 ]) {
   if (sanitizeExternalUrl(externalUrl) === null) {
     throw new Error(`Invalid external URL in verified contacts/certificates: ${externalUrl}`);
+  }
+}
+
+if (OWNER_CONTACTS.resumePdfUrl !== null) {
+  const isSafeLocalPdf = /^\/[a-zA-Z0-9._/-]+\.pdf$/.test(OWNER_CONTACTS.resumePdfUrl);
+  const isSafeExternal = sanitizeExternalUrl(OWNER_CONTACTS.resumePdfUrl) !== null;
+  if (!isSafeLocalPdf && !isSafeExternal) {
+    throw new Error(`Invalid resumePdfUrl path: ${OWNER_CONTACTS.resumePdfUrl}`);
   }
 }
 
