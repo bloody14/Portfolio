@@ -42,6 +42,7 @@ export function FloatingDock({
     <>
       <nav
         aria-label="Application Dock"
+        data-tour-id="floating-dock"
         className="md:absolute md:bottom-3 md:left-1/2 z-[700] hidden -translate-x-1/2 items-center gap-1.5 rounded-2xl border-[1.5px] border-[var(--color-border-strong)]/75 bg-[#EFE8D8]/92 px-3 py-1.5 shadow-[0_10px_28px_rgba(20,28,36,0.28)] backdrop-blur-md md:flex"
       >
         {dockApps.map((app) => {
@@ -146,6 +147,7 @@ export function FloatingDock({
 
       <nav
         aria-label="Mobile Quick Dock"
+        data-tour-id="mobile-quick-dock"
         className="fixed inset-x-0 bottom-0 z-[700] grid h-15 grid-cols-4 border-t-2 border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] md:hidden"
       >
         <button

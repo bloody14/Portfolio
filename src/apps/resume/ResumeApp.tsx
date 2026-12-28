@@ -4,8 +4,11 @@ import {
   OWNER_IDENTITY
 } from '../../data/verified/shell.ts';
 import { ExternalLink } from '../../components/ui/ExternalLink.tsx';
+import { sanitizeLocalPdfPath } from '../../lib/urlSafety.ts';
 
 export function ResumeApp() {
+  const safeResumePdfHref =
+    OWNER_CONTACTS.resumePdfUrl !== null ? sanitizeLocalPdfPath(OWNER_CONTACTS.resumePdfUrl) : null;
   return (
     <div className="os-scrollbar space-y-4 overflow-y-auto p-4 sm:p-5">
       <section className="rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] p-4 shadow-[1px_1px_0px_#2B2723]">
@@ -19,9 +22,9 @@ export function ResumeApp() {
             </h2>
           </div>
 
-          {OWNER_CONTACTS.resumePdfUrl !== null ? (
+          {safeResumePdfHref !== null ? (
             <a
-              href={OWNER_CONTACTS.resumePdfUrl}
+              href={safeResumePdfHref}
               download={OWNER_CONTACTS.resumeDownloadFilename}
               className="inline-flex items-center rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-ochre-folder)] px-3 py-1.5 font-mono text-xs font-bold text-[var(--color-ink-primary)] shadow-[1px_1px_0px_#2B2723] hover:bg-[var(--color-ochre-tint)]"
             >
@@ -93,20 +96,20 @@ export function ResumeApp() {
       <section className="rounded-[var(--radius-control)] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-beige)]/65 p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="font-mono text-xs font-bold text-[var(--color-ink-primary)]">
-            {OWNER_CONTACTS.resumePdfUrl !== null
+            {safeResumePdfHref !== null
               ? 'Temporary Resume Attached (Will Be Revised Later)'
               : 'Resume PDF Space Reserved'}
           </p>
-          {OWNER_CONTACTS.resumePdfUrl !== null ? (
+          {safeResumePdfHref !== null ? (
             <span className="rounded-[4px] border border-[var(--color-border-subtle)] bg-[var(--color-ochre-tint)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--color-ink-primary)]">
-              {OWNER_CONTACTS.resumePdfUrl} → {OWNER_CONTACTS.resumeDownloadFilename}
+              {safeResumePdfHref} → {OWNER_CONTACTS.resumeDownloadFilename}
             </span>
           ) : null}
         </div>
         <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-ink-secondary)]">
-          {OWNER_CONTACTS.resumePdfUrl !== null
-            ? 'This PDF reflects an earlier resume snapshot preserved unmodified as a temporary download while an updated AI/ML & Backend Engineering version is prepared. Replacing public/resume.pdf updates the file automatically without code edits.'
-            : 'The downloadable PDF button stays intentionally hidden until a verified resume file is supplied in OWNER_CONTACTS.resumePdfUrl.'}
+          {safeResumePdfHref !== null
+            ? 'This PDF reflects an earlier resume snapshot preserved unmodified as a temporary download while an updated AI/ML & Backend Engineering version is prepared. Updating the hosted /resume.pdf asset swaps the download cleanly without code edits.'
+            : 'The downloadable PDF button stays intentionally hidden until a verified resume file is supplied.'}
         </p>
       </section>
     </div>

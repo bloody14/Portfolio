@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parse, type DefaultTreeAdapterTypes } from 'parse5';
+import { sanitizeSpotifyEmbedUrl } from '../src/lib/urlSafety.ts';
 
 type Node = DefaultTreeAdapterTypes.Node;
 type Element = DefaultTreeAdapterTypes.Element;
@@ -33,13 +34,23 @@ function visit(node: Node, filePath: string, errors: string[]): void {
       if (/^on/i.test(attr.name)) {
         errors.push(`${filePath}: forbidden inline event handler "${attr.name}" on <${tag}>`);
       }
-      if ((attr.name === 'src' || attr.name === 'href') && UNSAFE_URI_RE.test(attr.value)) {
+      if ((attr.name === 'src' || attr.name === 'href' || attr.name === 'action' || attr.name === 'formaction' || attr.name === 'poster') && UNSAFE_URI_RE.test(attr.value)) {
         errors.push(`${filePath}: forbidden URI scheme "${attr.value}" on <${tag}>`);
       }
     }
 
     if (tag === 'style') {
       errors.push(`${filePath}: forbidden inline <style> tag`);
+    }
+
+    if (tag === 'iframe') {
+      if (getAttr(node, 'srcdoc') !== undefined) {
+        errors.push(`${filePath}: forbidden iframe srcdoc attribute`);
+      }
+      const iframeSrc = getAttr(node, 'src') ?? '';
+      if (sanitizeSpotifyEmbedUrl(iframeSrc) === null) {
+        errors.push(`${filePath}: iframe src "${iframeSrc}" is not an allowlisted official Spotify embed URL`);
+      }
     }
 
     if (tag === 'script') {

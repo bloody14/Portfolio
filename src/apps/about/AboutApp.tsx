@@ -11,6 +11,7 @@ import {
   DesktopFolderIcon
 } from '../../components/icons/OsIcons.tsx';
 import { ExternalLink } from '../../components/ui/ExternalLink.tsx';
+import { sanitizeLocalPdfPath } from '../../lib/urlSafety.ts';
 import { OwnerPortraitFrame } from '../../components/ui/OwnerPortraitFrame.tsx';
 import { ConceptVisualCard } from '../../components/ui/ConceptVisualCard.tsx';
 
@@ -41,6 +42,9 @@ export function AboutApp({ onOpenApp, onOpenContact }: AboutAppProps) {
   const [section, setSection] = useState<FinderSection>('overview');
   const [selectedDomainId, setSelectedDomainId] = useState<string>('deep-learning');
   const [maturityFilter, setMaturityFilter] = useState<MaturityFilter>('all');
+
+  const safeResumePdfHref =
+    OWNER_CONTACTS.resumePdfUrl !== null ? sanitizeLocalPdfPath(OWNER_CONTACTS.resumePdfUrl) : null;
 
   const selectedDomain =
     TECHNICAL_EXPERTISE_GROUPS.find((group) => group.id === selectedDomainId) ??
@@ -181,9 +185,9 @@ export function AboutApp({ onOpenApp, onOpenContact }: AboutAppProps) {
               >
                 Contact Me
               </button>
-              {OWNER_CONTACTS.resumePdfUrl !== null ? (
+              {safeResumePdfHref !== null ? (
                 <a
-                  href={OWNER_CONTACTS.resumePdfUrl}
+                  href={safeResumePdfHref}
                   download={OWNER_CONTACTS.resumeDownloadFilename}
                   className="inline-flex items-center rounded-[5px] border border-[var(--color-border-strong)] bg-[var(--color-sage-tint)] px-3.5 py-2 font-mono text-sm font-bold text-[var(--color-ink-primary)] hover:bg-[var(--color-ochre-tint)]"
                 >

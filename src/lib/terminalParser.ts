@@ -4,6 +4,7 @@ import type { AppId } from '../data/verified/types.ts';
 
 export const MAX_TERMINAL_INPUT_CHARS = 256;
 export const MAX_OUTPUT_LINES = 200;
+export const MAX_LINE_CHARS = 1000;
 export const MAX_HISTORY_ENTRIES = 50;
 
 export interface TerminalLine {
@@ -23,7 +24,7 @@ export interface TerminalCommandResult {
   readonly effect: TerminalEffect;
 }
 
-const SHELL_METACHAR_PATTERN = /[;|&`$<>\\]/;
+const SHELL_METACHAR_PATTERN = /[;|&`$<>\\()%]/;
 
 const OPEN_ALIASES: ReadonlyMap<string, AppId> = Object.freeze(
   new Map<string, AppId>([

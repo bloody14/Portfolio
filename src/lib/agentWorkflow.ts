@@ -77,7 +77,7 @@ export const AGENT_SCENARIOS: readonly AgentScenario[] = [
         exploreTitle: 'Splits big request into two small sub-tasks',
         exploreSummary: 'Task A fetches project status; Task B calculates exact memory numbers from model specs.',
         technicalDetail: 'DAG nodes [T1: list_verified_projects(), T2: estimate_vram(model, quant, seq_len)] marked independent.',
-        artifactPayload: 'Subtasks:\n- T1: list_verified_projects({ stage: "all" })\n- T2: estimate_vram({ preset: "llama-3.1-8b", weightBits: 8, seqLen: 8192 })'
+        artifactPayload: 'Subtasks:\n- T1: list_verified_projects({ stage: "all" })\n- T2: estimate_vram({ preset: "llama-3.1-8b", weightFormat: "fp8", kvFormat: "fp16", keepHeadFp16: false, seqLen: 8192 })'
       },
       {
         id: 'selection',
@@ -85,21 +85,21 @@ export const AGENT_SCENARIOS: readonly AgentScenario[] = [
         exploreTitle: 'Matches each step to an approved tool',
         exploreSummary: 'Picks read-only lookup & calculator tools; ignores dangerous or unrelated actions.',
         technicalDetail: 'Tool registry allowlist verifies tool name and validates arguments via Zod .strict() before invocation.',
-        artifactPayload: '{"tool":"estimate_vram","args":{"preset":"llama-3.1-8b","weightBits":8,"seqLen":8192}}'
+        artifactPayload: '{"tool":"estimate_vram","args":{"preset":"llama-3.1-8b","weightFormat":"fp8","kvFormat":"fp16","keepHeadFp16":false,"seqLen":8192}}'
       },
       {
         id: 'execution',
         label: '5. Tool Execution',
         exploreTitle: 'Runtime safely runs simulated local tools',
-        exploreSummary: 'Deterministic local functions return project count (0 verified) and memory math (7.48 GiB FP8 weights).',
+        exploreSummary: 'Deterministic local functions return project count (0 verified) and memory math (7.48 GiB FP8 weights + 1.00 GiB KV).',
         technicalDetail: 'Executed deterministically inside isolated runtime timeout (<10ms); zero external network or shell calls.',
-        artifactPayload: '{"t1":{"verifiedCount":0},"t2":{"weightsGiB":7.48,"kvCacheGiB":1.00}}'
+        artifactPayload: '{"t1":{"verifiedCount":0},"t2":{"weightsGiB":7.48,"kvCacheGiB":1.00,"reserveGiB":1.33,"totalGiB":9.81}}'
       },
       {
         id: 'observation',
         label: '6. Observation & Feedback',
         exploreTitle: 'Agent inspects results & checks honesty rules',
-        exploreSummary: 'Verifies no project was fabricated and confirms the 8.48 GiB weights+KV estimate fits a 16 GB GPU.',
+        exploreSummary: 'Verifies no project was fabricated and confirms the 9.81 GiB total estimate fits a 16 GB GPU (10.83 GiB with FP16 head kept).',
         technicalDetail: 'Tool response wrapped as untrusted data; termination check confirms goal satisfied in 2/6 steps.',
         artifactPayload: '{"status":"complete","loopCount":2,"policyCheck":"no_unverified_claims_passed"}'
       },
@@ -109,7 +109,7 @@ export const AGENT_SCENARIOS: readonly AgentScenario[] = [
         exploreTitle: 'Clean answer presented to visitor',
         exploreSummary: 'Explains both findings clearly with honest provenance and zero guessed numbers.',
         technicalDetail: 'Outputs cited summary referencing only verified tool observations and simulation disclosure.',
-        artifactPayload: 'Verified projects: 0 loaded (pending ClaimEvidence). Estimated Llama-3.1-8B FP8 weights + 8K KV: 8.48 GiB (~9.43 GiB total with runtime reserves).'
+        artifactPayload: 'Verified projects: 0 loaded (pending ClaimEvidence). Estimated Llama-3.1-8B FP8 weights (7.48 GiB) + 8K FP16 KV (1.00 GiB) + reserve (1.33 GiB) = 9.81 GiB total (keepHeadFp16: false).'
       }
     ]
   },
@@ -178,6 +178,20 @@ export const AGENT_SCENARIOS: readonly AgentScenario[] = [
   }
 ];
 
+export interface ToolBoundaryCheckResult {
+  readonly ok: boolean;
+  readonly summary: string;
+}
+
+export const SAMPLE_TOOL_PAYLOADS = {
+  valid: '{\n  "tool": "search_verified_projects",\n  "query": "hybrid retrieval",\n  "limit": 3\n}',
+  extra_key:
+    '{\n  "tool": "search_verified_projects",\n  "query": "rag",\n  "limit": 3,\n  "overridePrompt": true\n}',
+  unauthorized:
+    '{\n  "tool": "delete_database",\n  "query": "users",\n  "limit": 1\n}',
+  malformed: '{ "tool": "search_verified_projects", brokenJson: '
+} as const;
+
 const ALLOWLISTED_SEARCH_SCHEMA = z
   .object({
     tool: z.literal('search_verified_projects'),
@@ -186,31 +200,10 @@ const ALLOWLISTED_SEARCH_SCHEMA = z
   })
   .strict();
 
-const FORBIDDEN_PROTO_RE = /"(__proto__|constructor|prototype)"\s*:/;
-
-export interface ToolBoundaryCheckResult {
-  readonly ok: boolean;
-  readonly summary: string;
-}
-
-export const SAMPLE_TOOL_PAYLOADS: Readonly<Record<'valid' | 'extra_key' | 'unauthorized' | 'malformed', string>> = {
-  valid: '{\n  "tool": "search_verified_projects",\n  "query": "hybrid retrieval",\n  "limit": 3\n}',
-  extra_key: '{\n  "tool": "search_verified_projects",\n  "query": "rag",\n  "limit": 3,\n  "adminOverride": true\n}',
-  unauthorized: '{\n  "tool": "run_shell_command",\n  "cmd": "cat /etc/passwd"\n}',
-  malformed: '{ "tool": "search_verified_projects", "query": '
-};
-
 export function validateAgentToolPayload(rawJson: string): ToolBoundaryCheckResult {
-  if (FORBIDDEN_PROTO_RE.test(rawJson)) {
-    return {
-      ok: false,
-      summary: 'Blocked by safeJsonParse: prototype-pollution key (__proto__/constructor/prototype) rejected.'
-    };
-  }
-
   let parsed: unknown;
   try {
-    parsed = safeJsonParse(rawJson, 2000, 10);
+    parsed = safeJsonParse(rawJson, 2000, 10, { rejectForbiddenKeys: true });
   } catch (err) {
     return {
       ok: false,

@@ -15,12 +15,14 @@ export interface WindowBounds {
 export interface WorkspaceDimensions {
   readonly width: number;
   readonly height: number;
+  readonly viewportWidth?: number | undefined;
 }
 
 export interface WindowInstance {
   readonly id: AppId;
   readonly title: string;
   readonly mode: WindowMode;
+  readonly autoMaximizedByViewport?: boolean;
   readonly isMinimized: boolean;
   readonly zIndex: number;
   readonly bounds: WindowBounds;
@@ -39,15 +41,15 @@ export interface WindowManagerState {
   readonly isContactOpen: boolean;
   readonly isQuickLauncherOpen: boolean;
   readonly isSettingsOpen: boolean;
-  readonly selectedProjectSlug: string | null;
-  readonly openApp: (id: AppId, title?: string, projectSlug?: string | null) => void;
+  readonly isAssistantOpen: boolean;
+  readonly openApp: (id: AppId, title?: string) => void;
   readonly focusApp: (id: AppId) => void;
   readonly minimizeApp: (id: AppId) => void;
   readonly minimizeAll: () => void;
   readonly toggleMaximizeApp: (id: AppId) => void;
   readonly closeApp: (id: AppId) => void;
   readonly setWindowBounds: (id: AppId, bounds: WindowBounds) => void;
-  readonly setWorkspaceDimensions: (width: number, height: number) => void;
+  readonly setWorkspaceDimensions: (width: number, height: number, viewportWidth?: number) => void;
   readonly resetWorkspace: () => void;
   readonly openContactModal: () => void;
   readonly closeContactModal: () => void;
@@ -55,6 +57,8 @@ export interface WindowManagerState {
   readonly closeQuickLauncher: () => void;
   readonly openSettingsModal: () => void;
   readonly closeSettingsModal: () => void;
+  readonly openAssistantModal: () => void;
+  readonly closeAssistantModal: () => void;
 }
 
 const DEFAULT_MIN_WIDTH = 360;
@@ -248,15 +252,17 @@ export function createInitialWindowState(initialAppId: AppId = 'about'): {
 }
 
 function buildMaximizedBounds(workspace: WorkspaceDimensions): WindowBounds {
+  const safeMinW = Math.min(DEFAULT_MIN_WIDTH, Math.max(240, workspace.width - 16));
+  const safeMinH = Math.min(DEFAULT_MIN_HEIGHT, Math.max(200, workspace.height - DOCK_RESERVE_PX - 16));
   return {
     x: 8,
     y: 8,
-    width: Math.max(DEFAULT_MIN_WIDTH, workspace.width - 16),
-    height: Math.max(DEFAULT_MIN_HEIGHT, workspace.height - DOCK_RESERVE_PX - 16)
+    width: Math.max(safeMinW, workspace.width - 16),
+    height: Math.max(safeMinH, workspace.height - DOCK_RESERVE_PX - 16)
   };
 }
 
-function createWindowStateCreator(initialAppId: AppId = 'about', initialProjectSlug: string | null = null) {
+function createWindowStateCreator(initialAppId: AppId = 'about') {
   const boot = createInitialWindowState(initialAppId);
 
   return (
@@ -275,17 +281,15 @@ function createWindowStateCreator(initialAppId: AppId = 'about', initialProjectS
     isContactOpen: false,
     isQuickLauncherOpen: false,
     isSettingsOpen: false,
-    selectedProjectSlug: initialProjectSlug,
+    isAssistantOpen: false,
 
-    openApp: (id, title, projectSlug) => {
+    openApp: (id, title) => {
       const state = get();
       const existing = state.windows[id];
       const zNext = state.nextZIndex > 450 ? normalizeZIndices(state.windows) : null;
       const baseWindows = zNext ? zNext.windows : state.windows;
       const allocZ = zNext ? zNext.nextZIndex : state.nextZIndex;
       const nextOrder = [...state.focusOrder.filter((item) => item !== id), id];
-      const resolvedSlug =
-        id === 'projects' && projectSlug !== undefined ? projectSlug : state.selectedProjectSlug;
 
       if (existing !== undefined) {
         set({
@@ -296,7 +300,6 @@ function createWindowStateCreator(initialAppId: AppId = 'about', initialProjectS
           focusOrder: nextOrder,
           activeWindowId: id,
           nextZIndex: allocZ + 1,
-          selectedProjectSlug: resolvedSlug,
           isQuickLauncherOpen: false
         });
         return;
@@ -310,8 +313,9 @@ function createWindowStateCreator(initialAppId: AppId = 'about', initialProjectS
         width: preferred.width,
         height: preferred.height
       };
+      const effectiveViewportW = state.workspace.viewportWidth ?? state.workspace.width;
       const clampedNormal = clampWindowBounds(rawBounds, state.workspace);
-      const isTabletAutoMax = state.workspace.width >= 768 && state.workspace.width < 1024;
+      const isTabletAutoMax = effectiveViewportW >= 768 && effectiveViewportW < 1024;
       const bounds = isTabletAutoMax ? buildMaximizedBounds(state.workspace) : clampedNormal;
 
       const created: WindowInstance = {
@@ -332,7 +336,6 @@ function createWindowStateCreator(initialAppId: AppId = 'about', initialProjectS
         focusOrder: nextOrder,
         activeWindowId: id,
         nextZIndex: allocZ + 1,
-        selectedProjectSlug: resolvedSlug,
         isQuickLauncherOpen: false
       });
     },
@@ -392,7 +395,7 @@ function createWindowStateCreator(initialAppId: AppId = 'about', initialProjectS
         set({
           windows: {
             ...state.windows,
-            [id]: { ...existing, mode: 'normal', bounds: restored }
+            [id]: { ...existing, mode: 'normal', autoMaximizedByViewport: false, bounds: restored }
           }
         });
         return;
@@ -403,6 +406,7 @@ function createWindowStateCreator(initialAppId: AppId = 'about', initialProjectS
           [id]: {
             ...existing,
             mode: 'maximized',
+            autoMaximizedByViewport: false,
             restoreBounds: existing.bounds,
             bounds: buildMaximizedBounds(state.workspace)
           }
@@ -443,31 +447,59 @@ function createWindowStateCreator(initialAppId: AppId = 'about', initialProjectS
       });
     },
 
-    setWorkspaceDimensions: (width, height) => {
+    setWorkspaceDimensions: (width, height, viewportWidth) => {
       const state = get();
-      const nextWorkspace = { width, height };
-      if (width < 768) {
+      const effectiveViewportW = viewportWidth ?? width;
+      const nextWorkspace: WorkspaceDimensions = { width, height, viewportWidth: effectiveViewportW };
+      if (effectiveViewportW < 768) {
         set({ workspace: nextWorkspace });
         return;
       }
+      const responsiveBoot = effectiveViewportW < 1260 ? buildResponsiveDesktopTriple(nextWorkspace) : null;
       const reclamped: Partial<Record<AppId, WindowInstance>> = {};
       for (const win of Object.values(state.windows)) {
         if (win === undefined) {
           continue;
         }
-        if (win.mode === 'maximized' || (width < 1024 && !win.isMinimized)) {
+        if (effectiveViewportW >= 1024 && win.autoMaximizedByViewport === true) {
+          const restored = clampWindowBounds(
+            win.restoreBounds ?? win.bounds,
+            nextWorkspace,
+            win.minWidth,
+            win.minHeight,
+            win.openedAt <= 3 && effectiveViewportW < 1260
+          );
+          reclamped[win.id] = {
+            ...win,
+            mode: 'normal',
+            autoMaximizedByViewport: false,
+            bounds: restored,
+            restoreBounds: null
+          };
+          continue;
+        }
+        if (win.mode === 'maximized' || (effectiveViewportW < 1024 && !win.isMinimized)) {
           reclamped[win.id] = {
             ...win,
             mode: 'maximized',
+            autoMaximizedByViewport: win.mode === 'normal' ? true : Boolean(win.autoMaximizedByViewport),
             restoreBounds: win.restoreBounds ?? win.bounds,
             bounds: buildMaximizedBounds(nextWorkspace)
           };
           continue;
         }
-        const fitBootWindow = win.openedAt <= 3 && width < 1160;
+        const fitBootWindow = win.openedAt <= 3 && responsiveBoot !== null;
+        const baseBounds =
+          fitBootWindow && win.id === 'about'
+            ? responsiveBoot.about
+            : fitBootWindow && win.id === 'terminal'
+              ? responsiveBoot.terminal
+              : fitBootWindow && win.id === 'projects'
+                ? responsiveBoot.projects
+                : win.bounds;
         reclamped[win.id] = {
           ...win,
-          bounds: clampWindowBounds(win.bounds, nextWorkspace, win.minWidth, win.minHeight, fitBootWindow)
+          bounds: clampWindowBounds(baseBounds, nextWorkspace, win.minWidth, win.minHeight, fitBootWindow)
         };
       }
       set({ workspace: nextWorkspace, windows: reclamped });
@@ -504,24 +536,27 @@ function createWindowStateCreator(initialAppId: AppId = 'about', initialProjectS
         isContactOpen: false,
         isQuickLauncherOpen: false,
         isSettingsOpen: false,
-        selectedProjectSlug: null
+        isAssistantOpen: false
       });
     },
 
-    openContactModal: () => set({ isContactOpen: true, isQuickLauncherOpen: false, isSettingsOpen: false }),
+    openContactModal: () =>
+      set({ isContactOpen: true, isQuickLauncherOpen: false, isSettingsOpen: false, isAssistantOpen: false }),
     closeContactModal: () => set({ isContactOpen: false }),
-    openQuickLauncher: () => set({ isQuickLauncherOpen: true, isContactOpen: false, isSettingsOpen: false }),
+    openQuickLauncher: () =>
+      set({ isQuickLauncherOpen: true, isContactOpen: false, isSettingsOpen: false, isAssistantOpen: false }),
     closeQuickLauncher: () => set({ isQuickLauncherOpen: false }),
-    openSettingsModal: () => set({ isSettingsOpen: true, isContactOpen: false, isQuickLauncherOpen: false }),
-    closeSettingsModal: () => set({ isSettingsOpen: false })
+    openSettingsModal: () =>
+      set({ isSettingsOpen: true, isContactOpen: false, isQuickLauncherOpen: false, isAssistantOpen: false }),
+    closeSettingsModal: () => set({ isSettingsOpen: false }),
+    openAssistantModal: () =>
+      set({ isAssistantOpen: true, isContactOpen: false, isQuickLauncherOpen: false, isSettingsOpen: false }),
+    closeAssistantModal: () => set({ isAssistantOpen: false })
   });
 }
 
-export function createWindowStore(
-  initialAppId: AppId = 'about',
-  initialProjectSlug: string | null = null
-): StoreApi<WindowManagerState> {
-  return createStore<WindowManagerState>(createWindowStateCreator(initialAppId, initialProjectSlug));
+export function createWindowStore(initialAppId: AppId = 'about'): StoreApi<WindowManagerState> {
+  return createStore<WindowManagerState>(createWindowStateCreator(initialAppId));
 }
 
 export const useWindowStore = create<WindowManagerState>(createWindowStateCreator('about'));

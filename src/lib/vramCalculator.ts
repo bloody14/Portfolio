@@ -3,6 +3,7 @@ export interface ModelArchPreset {
   readonly name: string;
   readonly totalParamsB: number;
   readonly unquantizedHeadParamsB: number;
+  readonly headWeightMode: 'untied' | 'tied';
   readonly layers: number;
   readonly kvHeads: number;
   readonly headDim: number;
@@ -15,6 +16,7 @@ export const MODEL_PRESETS: readonly ModelArchPreset[] = [
     name: 'Llama-3.1-8B (GQA)',
     totalParamsB: 8.03,
     unquantizedHeadParamsB: 1.05,
+    headWeightMode: 'untied',
     layers: 32,
     kvHeads: 8,
     headDim: 128,
@@ -25,6 +27,7 @@ export const MODEL_PRESETS: readonly ModelArchPreset[] = [
     name: 'Qwen2.5-7B (GQA)',
     totalParamsB: 7.61,
     unquantizedHeadParamsB: 1.09,
+    headWeightMode: 'untied',
     layers: 28,
     kvHeads: 4,
     headDim: 128,
@@ -35,16 +38,18 @@ export const MODEL_PRESETS: readonly ModelArchPreset[] = [
     name: 'Gemma-2-9B (Wide Head Dim)',
     totalParamsB: 9.24,
     unquantizedHeadParamsB: 0.92,
+    headWeightMode: 'tied',
     layers: 42,
     kvHeads: 8,
     headDim: 256,
-    architectureNote: 'Demonstrates explicit head_dim=256 (larger than naive hidden/heads).'
+    architectureNote: 'Demonstrates explicit head_dim=256 (wider than naive hidden/heads) & tied embeddings.'
   },
   {
     id: 'llama-3.3-70b',
     name: 'Llama-3.3-70B (GQA)',
     totalParamsB: 70.6,
     unquantizedHeadParamsB: 2.1,
+    headWeightMode: 'untied',
     layers: 80,
     kvHeads: 8,
     headDim: 128,
@@ -87,20 +92,24 @@ export interface VramEstimateResult {
 
 const GIB = 1024 ** 3;
 
+function finiteOr(value: number, fallback: number): number {
+  return Number.isFinite(value) ? value : fallback;
+}
+
 export function estimateLlmVram(input: VramEstimateInput): VramEstimateResult {
-  const safeParams = Math.max(0.5, Math.min(400, input.totalParamsB)) * 1e9;
+  const safeParams = Math.max(0.5, Math.min(400, finiteOr(input.totalParamsB, 8))) * 1e9;
   const safeUnquantizedHead =
     input.keepHeadFp16 === true
-      ? Math.min(safeParams * 0.4, Math.max(0, (input.unquantizedHeadParamsB ?? 0) * 1e9))
+      ? Math.min(safeParams * 0.4, Math.max(0, finiteOr(input.unquantizedHeadParamsB ?? 0, 0) * 1e9))
       : 0;
   const safeQuantParams = safeParams - safeUnquantizedHead;
-  const safeLayers = Math.max(1, Math.min(160, Math.round(input.layers)));
-  const safeKvHeads = Math.max(1, Math.min(128, Math.round(input.kvHeads)));
-  const safeHeadDim = Math.max(32, Math.min(512, Math.round(input.headDim)));
-  const safeBatch = Math.max(1, Math.min(64, Math.round(input.batchSize)));
-  const safeSeq = Math.max(256, Math.min(131072, Math.round(input.seqLength)));
+  const safeLayers = Math.max(1, Math.min(160, Math.round(finiteOr(input.layers, 32))));
+  const safeKvHeads = Math.max(1, Math.min(128, Math.round(finiteOr(input.kvHeads, 8))));
+  const safeHeadDim = Math.max(32, Math.min(512, Math.round(finiteOr(input.headDim, 128))));
+  const safeBatch = Math.max(1, Math.min(64, Math.round(finiteOr(input.batchSize, 1))));
+  const safeSeq = Math.max(256, Math.min(131072, Math.round(finiteOr(input.seqLength, 4096))));
 
-  const weightBpw = WEIGHT_BPW[input.weightFormat].bpw;
+  const weightBpw = Object.hasOwn(WEIGHT_BPW, input.weightFormat) ? WEIGHT_BPW[input.weightFormat].bpw : 16.0;
   const kvBits = input.kvFormat === 'fp8' ? 8 : 16;
 
   // Exact Formulas per FEATURE_SPECIFICATION Section 4.5

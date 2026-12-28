@@ -17,11 +17,14 @@ import { WindowFrame } from './WindowFrame.tsx';
 import { QuickLauncher } from './QuickLauncher.tsx';
 import { ContactModal } from './ContactModal.tsx';
 import { SettingsModal } from './SettingsModal.tsx';
-import { AppGlyphIcon, ContactMailIcon } from '../../components/icons/OsIcons.tsx';
+import { OnboardingTourOverlay, type OnboardingPhase } from './OnboardingTourOverlay.tsx';
+import { PortfolioAssistantDrawer } from './PortfolioAssistantDrawer.tsx';
+import { AppGlyphIcon, AssistantBotIcon, ContactMailIcon } from '../../components/icons/OsIcons.tsx';
 import { OwnerPortraitFrame } from '../../components/ui/OwnerPortraitFrame.tsx';
 import { normalizePathname, resolveAppFromRoute } from '../../lib/urlSafety.ts';
 import { OWNER_IDENTITY, PORTFOLIO_FOUNDATION } from '../../data/verified/shell.ts';
 import { OWNER_PROFILE_CONFIG } from '../../data/verified/profile.ts';
+import type { TourStepDescriptor } from '../../data/verified/tourSteps.ts';
 import type { AppId } from '../../data/verified/types.ts';
 
 export interface WorkspaceShellProps {
@@ -46,6 +49,7 @@ export function WorkspaceShell({
   const isContactOpen = useStore(store, (s) => s.isContactOpen);
   const isQuickLauncherOpen = useStore(store, (s) => s.isQuickLauncherOpen);
   const isSettingsOpen = useStore(store, (s) => s.isSettingsOpen);
+  const isAssistantOpen = useStore(store, (s) => s.isAssistantOpen);
 
   const openAppInStore = useStore(store, (s) => s.openApp);
   const focusAppInStore = useStore(store, (s) => s.focusApp);
@@ -62,6 +66,8 @@ export function WorkspaceShell({
   const closeQuickLauncher = useStore(store, (s) => s.closeQuickLauncher);
   const openSettingsModal = useStore(store, (s) => s.openSettingsModal);
   const closeSettingsModal = useStore(store, (s) => s.closeSettingsModal);
+  const openAssistantModal = useStore(store, (s) => s.openAssistantModal);
+  const closeAssistantModal = useStore(store, (s) => s.closeAssistantModal);
 
   const reducedMotionOverride = usePreferencesStore((state) => state.reducedMotionOverride);
   const wallpaperTheme = usePreferencesStore((state) => state.wallpaperTheme);
@@ -76,6 +82,8 @@ export function WorkspaceShell({
 
   const [clockLabel, setClockLabel] = useState<string>('--:--');
   const [announcement, setAnnouncement] = useState<string>('');
+  const [tourOverridePhase, setTourOverridePhase] = useState<'welcome' | 'touring' | null>(null);
+  const [tourStepIndex, setTourStepIndex] = useState<number>(0);
   const [loadedComponents, setLoadedComponents] = useState<AppComponentMap>(() => routeComponents);
   const loadedRef = useRef<AppComponentMap>(loadedComponents);
   const desktopCanvasRef = useRef<HTMLDivElement | null>(null);
@@ -188,7 +196,7 @@ export function WorkspaceShell({
             await ensureComponentLoaded(targetApp);
             openAppInStore(targetApp, desc?.windowTitle);
           });
-        } else if (window.innerWidth < 768 && targetApp === 'about') {
+        } else if (window.innerWidth < 768 && currentPath === '/' && targetApp === 'about') {
           minimizeAllInStore();
         }
       }
@@ -210,13 +218,18 @@ export function WorkspaceShell({
     const syncSize = () => {
       const rect = el.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
-        setWorkspaceDimensions(Math.round(rect.width), Math.round(rect.height));
+        const vw = typeof window !== 'undefined' ? window.innerWidth : Math.round(rect.width);
+        setWorkspaceDimensions(Math.round(rect.width), Math.round(rect.height), vw);
       }
     };
     syncSize();
     const observer = new ResizeObserver(syncSize);
     observer.observe(el);
-    return () => observer.disconnect();
+    window.addEventListener('resize', syncSize);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', syncSize);
+    };
   }, [setWorkspaceDimensions]);
 
   useEffect(() => {
@@ -252,7 +265,50 @@ export function WorkspaceShell({
     .filter((win): win is WindowInstance => win !== undefined)
     .sort((a, b) => a.openedAt - b.openedAt);
 
-  const showWelcome = hydratedFromStorage && !welcomeDismissed;
+  const onboardingPhase: OnboardingPhase =
+    tourOverridePhase ?? (hydratedFromStorage && !welcomeDismissed ? 'welcome' : 'idle');
+
+  const handleStartTour = useCallback(() => {
+    setTourStepIndex(0);
+    setTourOverridePhase('touring');
+    setAnnouncement('Interactive 9-step portfolio tour started.');
+  }, []);
+
+  const handleStartExploring = useCallback(() => {
+    setTourOverridePhase(null);
+    dismissWelcome();
+    setAnnouncement('Welcome card dismissed. Explore the desktop workspace.');
+  }, [dismissWelcome]);
+
+  const handleSkipOrFinishTour = useCallback(() => {
+    setTourOverridePhase(null);
+    dismissWelcome();
+    setAnnouncement('Interactive portfolio tour completed.');
+  }, [dismissWelcome]);
+
+  const handleReopenWelcome = useCallback(() => {
+    reopenWelcome();
+    setTourOverridePhase('welcome');
+  }, [reopenWelcome]);
+
+  const handleNavigateForTourStep = useCallback(
+    (step: TourStepDescriptor) => {
+      if (step.appToOpen !== undefined) {
+        handleOpenApp(step.appToOpen);
+      } else if (step.requireMobileHome && typeof window !== 'undefined' && window.innerWidth < 768) {
+        minimizeAllInStore();
+      }
+      setAnnouncement(`Tour step ${step.stepNumber} of 9: ${step.title}`);
+    },
+    [handleOpenApp, minimizeAllInStore]
+  );
+
+  const handleResetOnboarding = useCallback(() => {
+    reopenWelcome();
+    setTourStepIndex(0);
+    setTourOverridePhase('touring');
+    setAnnouncement('Interactive portfolio tour restarted.');
+  }, [reopenWelcome]);
 
   return (
     <WindowStoreContext.Provider value={store}>
@@ -296,11 +352,16 @@ export function WorkspaceShell({
                 onFocusApp={handleFocusApp}
                 onMinimizeAll={() => {
                   minimizeAllInStore();
+                  if (typeof window !== 'undefined' && window.innerWidth < 768) {
+                    syncHistoryRoute('/', true);
+                  }
                   setAnnouncement('All windows minimized.');
                 }}
                 onResetWorkspace={handleResetAllWindows}
-                onReopenWelcome={reopenWelcome}
+                onReopenWelcome={handleReopenWelcome}
+                onStartTour={handleStartTour}
                 onOpenQuickLauncher={openQuickLauncher}
+                onOpenAssistant={openAssistantModal}
                 onOpenContact={openContactModal}
               />
 
@@ -315,8 +376,9 @@ export function WorkspaceShell({
                 <main
                   ref={desktopCanvasRef}
                   id="active-app-content"
+                  data-tour-id="desktop-workspace"
                   aria-label="Desktop Workspace"
-                  className="relative flex-1 overflow-hidden"
+                  className="relative min-w-0 flex-1 overflow-hidden"
                 >
                   {activeWindowId === null ? (
                     <section
@@ -324,7 +386,10 @@ export function WorkspaceShell({
                       className="os-scrollbar h-full overflow-y-auto p-3.5 pb-24 md:hidden"
                     >
                       <div className="space-y-3.5">
-                        <div className="rounded-[var(--radius-window)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)]/96 p-3.5 shadow-[var(--shadow-hard-sm)]">
+                        <div
+                          data-tour-id="mobile-home-hero"
+                          className="rounded-[var(--radius-window)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)]/96 p-3.5 shadow-[var(--shadow-hard-sm)]"
+                        >
                           <div className="flex items-center gap-3">
                             <div className="shrink-0 rounded-[8px] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] p-1">
                               <OwnerPortraitFrame
@@ -335,7 +400,7 @@ export function WorkspaceShell({
                             </div>
                             <div className="min-w-0">
                               <span className="inline-block rounded-full border border-[var(--color-border-strong)] bg-[var(--color-teal-tint)] px-2 py-0.5 font-mono text-[10px] font-bold text-[var(--color-ink-primary)]">
-                                AI & Backend Engineer
+                                AI &amp; Backend Engineer
                               </span>
                               <h2 className="mt-1 truncate text-base font-bold text-[var(--color-ink-primary)]">
                                 {OWNER_IDENTITY.name}
@@ -346,34 +411,6 @@ export function WorkspaceShell({
                             </div>
                           </div>
                         </div>
-
-                        {showWelcome ? (
-                          <div
-                            role="region"
-                            aria-label="First Visit Guide"
-                            className="rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-ochre-tint)]/95 p-3.5 shadow-[1px_1px_0px_#2B2723]"
-                          >
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="space-y-1">
-                                <p className="font-mono text-xs font-bold uppercase text-[var(--color-teal-primary)]">
-                                  How to Use This Portfolio OS
-                                </p>
-                                <p className="text-sm font-medium leading-snug text-[var(--color-ink-primary)]">
-                                  Tap any icon below to open Projects, AI Labs, Resume, or Personal Corner in full screen.
-                                  Use ← Home in the top bar anytime to return here.
-                                </p>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={dismissWelcome}
-                                aria-label="Dismiss welcome guide"
-                                className="shrink-0 rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] px-2.5 py-1 font-mono text-xs font-bold"
-                              >
-                                Got it
-                              </button>
-                            </div>
-                          </div>
-                        ) : null}
 
                         <div className="flex flex-wrap gap-2">
                           <button
@@ -392,7 +429,7 @@ export function WorkspaceShell({
                           </button>
                         </div>
 
-                        <div className="grid grid-cols-3 gap-2.5">
+                        <div data-tour-id="mobile-apps-grid" className="grid grid-cols-3 gap-2.5">
                           {APP_DESCRIPTORS.map((app) => (
                             <button
                               key={app.id}
@@ -406,6 +443,16 @@ export function WorkspaceShell({
                               </span>
                             </button>
                           ))}
+                          <button
+                            type="button"
+                            onClick={openAssistantModal}
+                            className="flex min-h-[82px] flex-col items-center justify-center gap-1.5 rounded-[var(--radius-window)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-teal-tint)]/90 p-2 text-center shadow-[var(--shadow-hard-sm)]"
+                          >
+                            <AssistantBotIcon className="h-8 w-8" />
+                            <span className="font-sans text-[11px] font-bold text-[var(--color-ink-primary)]">
+                              Ask AI OS
+                            </span>
+                          </button>
                           <button
                             type="button"
                             onClick={openContactModal}
@@ -461,6 +508,9 @@ export function WorkspaceShell({
                         onToggleMaximize={() => toggleMaximizeInStore(win.id)}
                         onClose={() => {
                           closeAppInStore(win.id);
+                          const nextActiveId = store.getState().activeWindowId;
+                          const nextDescriptor = APP_DESCRIPTORS.find((item) => item.id === nextActiveId);
+                          syncHistoryRoute(nextDescriptor?.routePath ?? '/', true);
                           setAnnouncement(`${descriptor?.label ?? win.id} closed.`);
                         }}
                         onUpdateBounds={(bounds) => setWindowBoundsInStore(win.id, bounds)}
@@ -478,68 +528,16 @@ export function WorkspaceShell({
                     );
                   })}
 
-                  {showWelcome ? (
-                    <aside
-                      aria-label="Desktop First-Visit Welcome"
-                      className="hidden md:flex absolute bottom-20 left-6 z-[550] max-w-md flex-col gap-2.5 rounded-[var(--radius-window)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)]/96 p-4 shadow-[var(--shadow-hard-md)]"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <p className="font-mono text-xs font-bold uppercase text-[var(--color-teal-primary)]">
-                            First-Time Visitor Guide — Kundan Kumar OS
-                          </p>
-                          <p className="mt-1 text-sm leading-snug text-[var(--color-ink-primary)]">
-                            Click desktop icons or the bottom Dock to open apps, drag window title bars to arrange, or
-                            press Ctrl/Cmd+K to search.
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={dismissWelcome}
-                          aria-label="Dismiss welcome toast"
-                          className="shrink-0 rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-2.5 py-0.5 font-mono text-xs font-bold hover:bg-[var(--color-terracotta)] hover:text-[var(--color-ink-inverse)]"
-                        >
-                          ×
-                        </button>
-                      </div>
-                      <ul className="space-y-1 text-xs text-[var(--color-ink-secondary)]">
-                        <li>• Start with <strong>Projects</strong> (NexRoute QPSO &amp; AssetFlow AI) or <strong>Finder → Expertise (A–I)</strong>.</li>
-                        <li>• Try interactive <strong>Backend &amp; DevOps Studio</strong>, <strong>RAG</strong>, <strong>Agent</strong> &amp; <strong>LLM Labs</strong>.</li>
-                      </ul>
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            handleOpenApp('projects');
-                            dismissWelcome();
-                          }}
-                          className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-ochre-folder)] px-2.5 py-1 font-mono text-xs font-bold"
-                        >
-                          Open Projects
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            handleOpenApp('rag-lab');
-                            dismissWelcome();
-                          }}
-                          className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-teal-tint)] px-2.5 py-1 font-mono text-xs font-bold"
-                        >
-                          Try RAG Studio
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            openSettingsModal();
-                            dismissWelcome();
-                          }}
-                          className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-2.5 py-1 font-mono text-xs font-bold"
-                        >
-                          Themes / Dark Mode
-                        </button>
-                      </div>
-                    </aside>
-                  ) : null}
+                  <OnboardingTourOverlay
+                    phase={onboardingPhase}
+                    stepIndex={tourStepIndex}
+                    onStartExploring={handleStartExploring}
+                    onStartTour={handleStartTour}
+                    onSkipTour={handleSkipOrFinishTour}
+                    onChangeStep={setTourStepIndex}
+                    onFinishTour={handleSkipOrFinishTour}
+                    onNavigateForStep={handleNavigateForTourStep}
+                  />
                 </main>
               </div>
 
@@ -578,6 +576,14 @@ export function WorkspaceShell({
                 setAnnouncement('Wallpaper reset to Horizon Slate.');
               }}
               onToggleReducedMotion={toggleReducedMotion}
+              onResetOnboarding={handleResetOnboarding}
+            />
+
+            <PortfolioAssistantDrawer
+              isOpen={isAssistantOpen}
+              onClose={closeAssistantModal}
+              onOpenApp={handleOpenApp}
+              onOpenContact={openContactModal}
             />
           </div>
         </LazyMotion>

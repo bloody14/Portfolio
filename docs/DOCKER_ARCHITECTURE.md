@@ -56,7 +56,7 @@ src/data/drafts/
 *(Note: Nginx drops server-level `add_header` inheritance whenever a `location` defines `add_header`; place `security-headers.conf` outside `/etc/nginx/conf.d/`—under `/etc/nginx/snippets/`—so it is never auto-included at `http {}` scope, and include it explicitly inside every `location` block.)*
 ```nginx
 # /etc/nginx/snippets/security-headers.conf
-add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" always;
+add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; frame-src https://open.spotify.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" always;
 add_header Strict-Transport-Security "max-age=31536000" always;
 add_header X-Content-Type-Options "nosniff" always;
 add_header X-Frame-Options "DENY" always;

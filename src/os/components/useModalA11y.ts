@@ -52,7 +52,14 @@ export function useModalA11y(
     return () => {
       window.clearTimeout(focusTimer);
       window.removeEventListener('keydown', handleKeyDown);
-      previousFocus?.focus();
+      if (previousFocus !== null && previousFocus.isConnected) {
+        previousFocus.focus();
+      } else {
+        const fallback =
+          document.querySelector<HTMLElement>('[data-window-active="true"] [role="region"]') ??
+          document.querySelector<HTMLElement>('header button');
+        fallback?.focus();
+      }
     };
   }, [isOpen, dialogRef, onClose, initialFocusRef]);
 }

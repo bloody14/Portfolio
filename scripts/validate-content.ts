@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { DRAFT_PROJECT_CASE_STUDIES } from '../src/data/verified/candidateCaseStudies.ts';
 import { EDITABLE_OWNER_CONTENT } from '../src/data/verified/ownerContent.ts';
+import { OWNER_GALLERY_ITEMS, SPOTIFY_PLAYLIST_CONFIG } from '../src/data/verified/profile.ts';
 import { OWNER_ACHIEVEMENTS, OWNER_CONTACTS, PORTFOLIO_FOUNDATION } from '../src/data/verified/shell.ts';
-import { sanitizeExternalUrl } from '../src/lib/urlSafety.ts';
+import { resolveSpotifyPlaylistPair, sanitizeExternalUrl, sanitizeLocalPdfPath } from '../src/lib/urlSafety.ts';
 
 const NamedExternalLinkSchema = z
   .object({
@@ -162,11 +163,28 @@ for (const externalUrl of [
 }
 
 if (OWNER_CONTACTS.resumePdfUrl !== null) {
-  const isSafeLocalPdf = /^\/[a-zA-Z0-9._/-]+\.pdf$/.test(OWNER_CONTACTS.resumePdfUrl);
+  const isSafeLocalPdf = sanitizeLocalPdfPath(OWNER_CONTACTS.resumePdfUrl) !== null;
   const isSafeExternal = sanitizeExternalUrl(OWNER_CONTACTS.resumePdfUrl) !== null;
   if (!isSafeLocalPdf && !isSafeExternal) {
     throw new Error(`Invalid resumePdfUrl path: ${OWNER_CONTACTS.resumePdfUrl}`);
   }
+}
+
+if (
+  SPOTIFY_PLAYLIST_CONFIG.playlistUrl !== null &&
+  resolveSpotifyPlaylistPair(SPOTIFY_PLAYLIST_CONFIG.playlistUrl) === null
+) {
+  throw new Error(`Invalid SPOTIFY_PLAYLIST_CONFIG.playlistUrl: ${SPOTIFY_PLAYLIST_CONFIG.playlistUrl}`);
+}
+
+for (const trackUrl of SPOTIFY_PLAYLIST_CONFIG.featuredTrackUrls) {
+  if (resolveSpotifyPlaylistPair(trackUrl) === null) {
+    throw new Error(`Invalid featured Spotify track URL: ${trackUrl}`);
+  }
+}
+
+if (OWNER_GALLERY_ITEMS.length === 0) {
+  throw new Error('Gallery items unexpectedly empty');
 }
 
 console.log(

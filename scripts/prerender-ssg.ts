@@ -76,7 +76,7 @@ const ROUTES: readonly RouteMeta[] = [
     route: '/personal',
     outFile: 'personal/index.html',
     title: 'Personal Corner — Personal Developer OS',
-    description: 'Personal interests, playlist links, gallery, and offline Snake & Memory Match games.',
+    description: 'Personal interests, Spotify playlist slot, gallery, and offline Snake, Memory Match & 2048 games.',
     lazySuffix: 'src/apps/personal/PersonalApp.tsx'
   },
   {
@@ -89,6 +89,19 @@ const ROUTES: readonly RouteMeta[] = [
 
 function computeSri(buffer: Buffer): string {
   return `sha384-${createHash('sha384').update(buffer).digest('base64')}`;
+}
+
+function escapeHtmlAttr(raw: string): string {
+  return raw
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+}
+
+function escapeHtmlText(raw: string): string {
+  return raw.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
 
 async function main(): Promise<void> {
@@ -130,18 +143,21 @@ async function main(): Promise<void> {
     }
 
     const headInject = [
-      `<title>${item.title}</title>`,
-      `<meta name="description" content="${item.description}" />`,
-      `<link rel="canonical" href="${item.route === '/404' ? '/404.html' : item.route}" />`,
+      `<title>${escapeHtmlText(item.title)}</title>`,
+      `<meta name="description" content="${escapeHtmlAttr(item.description)}" />`,
+      `<link rel="canonical" href="${escapeHtmlAttr(item.route === '/404' ? '/404.html' : item.route)}" />`,
       ...cssTags,
-      `<link rel="modulepreload" href="/${jsFile}" integrity="${jsSri}" crossorigin="anonymous" />`,
+      `<link rel="modulepreload" href="/${escapeHtmlAttr(jsFile)}" integrity="${escapeHtmlAttr(jsSri)}" crossorigin="anonymous" />`,
       ...extraPreloads,
-      `<script type="module" src="/${jsFile}" integrity="${jsSri}" crossorigin="anonymous"></script>`
+      `<script type="module" src="/${escapeHtmlAttr(jsFile)}" integrity="${escapeHtmlAttr(jsSri)}" crossorigin="anonymous"></script>`
     ].join('\n    ');
 
     const html = cleanTemplate
       .replace('<!--app-head-->', headInject)
-      .replace('<div id="root"><!--app-html--></div>', `<div id="root" data-ssg-route="${item.route}">${appHtml}</div>`);
+      .replace(
+        '<div id="root"><!--app-html--></div>',
+        `<div id="root" data-ssg-route="${escapeHtmlAttr(item.route)}">${appHtml}</div>`
+      );
 
     const targetPath = path.join(distDir, item.outFile);
     await fs.mkdir(path.dirname(targetPath), { recursive: true });

@@ -25,7 +25,7 @@ flowchart TD
 ### 2.1 Strict Content Security Policy (CSP) & Isolation Headers
 *(Synced identically across [CLOUD_ARCHITECTURE.md](./CLOUD_ARCHITECTURE.md) [CloudFront ResponseHeadersPolicy / GCP ALB `customResponseHeaders`], [DOCKER_ARCHITECTURE.md](./DOCKER_ARCHITECTURE.md) Nginx CI parity, and [DEPLOYMENT_ARCHITECTURE.md](./DEPLOYMENT_ARCHITECTURE.md)—HTML Resume removes PDF `<iframe>`/`pdf.js` plugins.)*
 ```text
-Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests
+Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; frame-src https://open.spotify.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests
 Strict-Transport-Security: max-age=31536000
 X-Content-Type-Options: nosniff
 X-Frame-Options: DENY

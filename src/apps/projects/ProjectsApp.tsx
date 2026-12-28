@@ -189,7 +189,7 @@ export function ProjectsApp({
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="flex flex-wrap gap-2">
               {visibleStudies.map((study) => {
                 const isSelected = activeStudy?.slug === study.slug;
                 const badge = STATUS_STYLE[study.currentDevelopmentStatus];
@@ -198,19 +198,19 @@ export function ProjectsApp({
                     key={study.slug}
                     type="button"
                     onClick={() => setSelectedSlug(study.slug)}
-                    className={`flex items-start gap-2.5 rounded-[var(--radius-control)] border p-2.5 text-left transition-colors ${
+                    className={`flex min-w-[200px] flex-1 items-start gap-2.5 rounded-[var(--radius-control)] border p-2.5 text-left transition-colors ${
                       isSelected
                         ? 'border-[var(--color-border-strong)] bg-[var(--color-ochre-tint)] shadow-[1px_1px_0px_#2B2723]'
                         : 'border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] hover:bg-[var(--color-surface-beige)]'
                     }`}
                   >
                     <DesktopFolderIcon className="h-7 w-8 shrink-0" />
-                    <span className="min-w-0">
+                    <span className="min-w-0 flex-1">
                       <span className="block truncate font-mono text-sm font-bold text-[var(--color-ink-primary)]">
                         {study.projectName}
                       </span>
                       <span
-                        className={`mt-1 inline-block rounded-[4px] border px-2 py-0.5 font-mono text-xs font-bold uppercase ${badge.cls}`}
+                        className={`mt-1 inline-block whitespace-nowrap rounded-[4px] border px-2 py-0.5 font-mono text-xs font-bold uppercase ${badge.cls}`}
                       >
                         {badge.label}
                       </span>

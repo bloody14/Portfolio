@@ -191,7 +191,7 @@ export function AgentLabApp({ onOpenApp }: AgentLabAppProps) {
             maxLength={2000}
             value={toolPayload}
             onChange={(e) => setToolPayload(e.target.value)}
-            className="w-full rounded-[4px] border border-[var(--color-border-strong)] bg-[#1B1D1B] p-2.5 font-mono text-xs text-[#F2EDE0] outline-none"
+            className="w-full rounded-[4px] border border-[var(--color-border-strong)] bg-[#1B1D1B] p-2.5 font-mono text-xs text-[#F2EDE0] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ochre-folder)]"
           />
 
           <div

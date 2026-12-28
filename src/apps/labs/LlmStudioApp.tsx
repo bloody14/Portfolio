@@ -104,7 +104,7 @@ export function LlmStudioApp({ onOpenApp }: LlmStudioAppProps) {
           maxLength={500}
           value={tokenInput}
           onChange={(e) => setTokenInput(e.target.value)}
-          className="w-full rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)]/60 px-3 py-1.5 font-sans text-xs outline-none"
+          className="w-full rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)]/60 px-3 py-1.5 font-sans text-xs focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-teal-primary)]"
         />
 
         <div className="flex flex-wrap gap-1">
@@ -189,6 +189,7 @@ export function LlmStudioApp({ onOpenApp }: LlmStudioAppProps) {
               key={item.id}
               type="button"
               onClick={() => setPresetId(item.id)}
+              aria-pressed={item.id === preset.id}
               className={`rounded-[4px] border px-2.5 py-1 font-mono text-xs font-semibold ${
                 item.id === preset.id
                   ? 'border-[var(--color-border-strong)] bg-[var(--color-teal-tint)] shadow-[1px_1px_0px_#2B2723]'
@@ -265,7 +266,8 @@ export function LlmStudioApp({ onOpenApp }: LlmStudioAppProps) {
             checked={keepHeadFp16}
             onChange={(e) => setKeepHeadFp16(e.target.checked)}
           />
-          Keep untied embed_tokens &amp; lm_head in FP16 (~{preset.unquantizedHeadParamsB}B unquantized params; INT4 g128 assumes symmetric scaling)
+          Keep {preset.headWeightMode === 'tied' ? 'tied embed_tokens' : 'untied embed_tokens & lm_head'} in FP16 (~
+          {preset.unquantizedHeadParamsB}B unquantized params; INT4 g128 assumes symmetric scaling)
         </label>
 
         <div className="grid gap-2 sm:grid-cols-4">

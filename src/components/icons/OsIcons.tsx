@@ -210,3 +210,17 @@ export function AppsGridIcon({ className = 'h-6 w-6' }: IconProps) {
     </svg>
   );
 }
+
+export function AssistantBotIcon({ className = 'h-7 w-7' }: IconProps) {
+  return (
+    <svg viewBox="0 0 28 28" fill="none" aria-hidden="true" className={className}>
+      <rect x="3" y="3" width="22" height="22" rx="5" fill="#D4ECEC" stroke="#2B2723" strokeWidth="1.8" />
+      <path d="M14 6.5V9" stroke="#2B2723" strokeWidth="1.6" strokeLinecap="round" />
+      <circle cx="14" cy="5.8" r="1.2" fill="#E6B85C" stroke="#2B2723" strokeWidth="1.2" />
+      <rect x="7" y="9" width="14" height="10.5" rx="2.5" fill="#FAF6ED" stroke="#2B2723" strokeWidth="1.6" />
+      <circle cx="11.2" cy="13.5" r="1.25" fill="#2B2723" />
+      <circle cx="16.8" cy="13.5" r="1.25" fill="#2B2723" />
+      <path d="M11 16.5H17" stroke="#2B2723" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}

@@ -128,6 +128,8 @@ export function TerminalApp({ onOpenApp, onOpenContact }: TerminalAppProps) {
 
       <div
         ref={outputRef}
+        role="log"
+        aria-live="polite"
         aria-label="Terminal Output"
         className="os-terminal-scrollbar flex-1 space-y-1 overflow-y-auto px-3.5 py-2.5 leading-relaxed"
       >
@@ -152,7 +154,7 @@ export function TerminalApp({ onOpenApp, onOpenContact }: TerminalAppProps) {
 
       <form
         onSubmit={handleSubmit}
-        className="flex shrink-0 items-center gap-2 border-t border-white/10 bg-black/30 px-3.5 py-2"
+        className="flex shrink-0 items-center gap-2 border-t border-white/10 bg-black/30 px-3.5 py-2 focus-within:ring-2 focus-within:ring-[#74B9BE]"
       >
         <label htmlFor="portfolio-sh-input" className="shrink-0 font-semibold text-[var(--color-terminal-prompt)]">
           visitor@dev-os ~ %

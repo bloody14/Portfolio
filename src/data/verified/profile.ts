@@ -84,6 +84,29 @@ export const PERSONAL_CORNER_SLOTS: readonly PersonalCornerSlot[] = [
   }
 ];
 
+export interface SpotifyPlaylistConfig {
+  /**
+   * Drop your official Spotify playlist URL here (for example:
+   * 'https://open.spotify.com/playlist/<22-char-id>') or leave `null` until supplied.
+   * Individual optional Spotify track URLs can be placed in `featuredTrackUrls`.
+   */
+  readonly playlistUrl: string | null;
+  readonly featuredTrackUrls: readonly string[];
+  readonly title: string;
+  readonly ownerNote: string;
+  readonly playbackNote: string;
+}
+
+export const SPOTIFY_PLAYLIST_CONFIG: SpotifyPlaylistConfig = {
+  playlistUrl: null,
+  featuredTrackUrls: [],
+  title: 'Owner Coding Playlist (Spotify Embed Slot)',
+  ownerNote:
+    'Awaiting verified owner Spotify playlist URL (https://open.spotify.com/playlist/...). No unverified tracks or copied audio files are bundled.',
+  playbackNote:
+    'Official Spotify embeds may require signing into a Spotify account (or Premium) in your browser for full track playback; 30-second previews play for signed-out visitors.'
+};
+
 export interface PlaylistTrackPlaceholder {
   readonly id: string;
   readonly title: string;

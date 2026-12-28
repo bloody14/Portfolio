@@ -120,8 +120,9 @@ export function MemoryMatchGame() {
               type="button"
               onClick={() => handleCardFlip(index)}
               disabled={isMatched}
+              aria-pressed={isRevealed}
               aria-label={isRevealed ? `Card ${index + 1}: ${card.symbol}` : `Hidden card ${index + 1}`}
-              className={`min-h-[52px] rounded-[var(--radius-control)] border-[1.5px] border-[var(--color-border-strong)] font-mono text-xs font-bold transition-colors ${
+              className={`min-h-[52px] rounded-[var(--radius-control)] border-[1.5px] border-[var(--color-border-strong)] font-mono text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-teal-primary)] ${
                 isMatched
                   ? 'bg-[var(--color-sage-tint)] text-[var(--color-ink-primary)]'
                   : isRevealed

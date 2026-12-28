@@ -122,16 +122,17 @@ const CONCEPT_AXES: readonly { readonly name: string; readonly terms: readonly s
 
 function stripControlsAndBidi(raw: string): string {
   let out = '';
-  for (let i = 0; i < raw.length; i++) {
-    const code = raw.charCodeAt(i);
+  for (const ch of raw) {
+    const code = ch.codePointAt(0) ?? 0;
     const isCtrl = (code <= 0x1f && code !== 0x0a) || (code >= 0x7f && code <= 0x9f);
-    const isBidi =
+    const isBidiOrInvisible =
       (code >= 0x202a && code <= 0x202e) ||
       (code >= 0x2066 && code <= 0x2069) ||
-      code === 0x200e ||
-      code === 0x200f;
-    if (!isCtrl && !isBidi) {
-      out += raw.charAt(i);
+      (code >= 0x200b && code <= 0x200f) ||
+      code === 0xfeff ||
+      (code >= 0xe0000 && code <= 0xe007f);
+    if (!isCtrl && !isBidiOrInvisible) {
+      out += ch;
     }
   }
   return out.slice(0, MAX_CUSTOM_DOC_CHARS);
@@ -178,8 +179,8 @@ export function chunkDocuments(
   chunkWords = 24,
   overlapWords = 6
 ): readonly RagChunk[] {
-  const safeSize = Math.max(10, Math.min(60, Math.round(chunkWords)));
-  const safeOverlap = Math.max(0, Math.min(safeSize - 4, Math.round(overlapWords)));
+  const safeSize = Math.max(10, Math.min(60, Math.round(Number.isFinite(chunkWords) ? chunkWords : 24)));
+  const safeOverlap = Math.max(0, Math.min(safeSize - 4, Math.round(Number.isFinite(overlapWords) ? overlapWords : 6)));
   const stride = Math.max(4, safeSize - safeOverlap);
 
   const chunks: RagChunk[] = [];

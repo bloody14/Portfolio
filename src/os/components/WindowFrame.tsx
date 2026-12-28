@@ -249,7 +249,9 @@ export function WindowFrame({
         animate={{ opacity: instance.isMinimized ? 0 : 1, scale: instance.isMinimized ? 0.96 : 1 }}
         transition={{ duration: 0.16, ease: 'easeOut' }}
         role="region"
+        tabIndex={-1}
         aria-labelledby={titleId}
+        data-tour-id={`window-${instance.id}`}
         onPointerDown={onFocus}
         style={{
           boxShadow: isActive ? 'var(--shadow-window-active)' : 'var(--shadow-window-idle)'
@@ -277,7 +279,7 @@ export function WindowFrame({
               type="button"
               onClick={onMobileHome ?? onMinimize}
               aria-label="Back to Mobile Home"
-              className="inline-flex min-h-[32px] items-center rounded-[5px] border border-[#2B2723]/55 bg-[var(--color-surface-paper)] px-2 font-mono text-xs font-bold text-[var(--color-ink-primary)] md:hidden"
+              className="inline-flex min-h-[32px] items-center rounded-[5px] border border-[#2B2723]/55 bg-[var(--color-surface-paper)] px-2 font-mono text-xs font-bold text-[var(--color-ink-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-teal-primary)] md:hidden"
             >
               ← Home
             </button>
@@ -320,7 +322,7 @@ export function WindowFrame({
 
           <h2
             id={titleId}
-            className="truncate text-center font-sans text-xs font-bold tracking-tight text-[var(--color-ink-primary)] sm:text-sm"
+            className="min-w-0 truncate text-center font-sans text-xs font-bold tracking-tight text-[var(--color-ink-primary)] sm:text-sm"
           >
             {instance.title}
           </h2>
@@ -337,7 +339,7 @@ export function WindowFrame({
               type="button"
               onClick={onClose}
               aria-label={`Close ${windowLabel} sheet`}
-              className="inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-[5px] border border-[#2B2723]/55 bg-[var(--color-surface-paper)] font-mono text-xs font-bold text-[var(--color-ink-primary)] md:hidden"
+              className="inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-[5px] border border-[#2B2723]/55 bg-[var(--color-surface-paper)] font-mono text-xs font-bold text-[var(--color-ink-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-teal-primary)] md:hidden"
             >
               ×
             </button>
@@ -363,6 +365,22 @@ export function WindowFrame({
             onPointerMove={handleResizePointerMove}
             onPointerUp={(e) => finishResize(e, false)}
             onPointerCancel={(e) => finishResize(e, true)}
+            onKeyDown={(e) => {
+              const step = 24;
+              if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                onUpdateBounds({ ...instance.bounds, width: instance.bounds.width + step });
+              } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                onUpdateBounds({ ...instance.bounds, width: Math.max(instance.minWidth, instance.bounds.width - step) });
+              } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                onUpdateBounds({ ...instance.bounds, height: instance.bounds.height + step });
+              } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                onUpdateBounds({ ...instance.bounds, height: Math.max(instance.minHeight, instance.bounds.height - step) });
+              }
+            }}
             style={{ touchAction: 'none' }}
             className={`hidden lg:flex absolute right-0.5 bottom-0.5 h-4 w-4 cursor-nwse-resize items-end justify-end p-0.5 focus-visible:outline-2 focus-visible:outline-[var(--color-teal-primary)] ${
               isTerminal ? 'text-[#9CA3AF] hover:text-white' : 'text-[var(--color-ink-secondary)] hover:text-[var(--color-ink-primary)]'

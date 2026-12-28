@@ -29,7 +29,7 @@ flowchart TD
 - **Zero Server Attack Surface & Verified CSP Output:** Immutable static `dist/` artifacts (including `/index.html`, `/projects/<slug>/index.html`, `/labs/<studio>/index.html`, `/resume/index.html`, `/404.html`, hashed `/assets/*`, and `/docs/resume.pdf`) deploy cleanly without runtime Node servers, databases, or API keys. Before deployment, `scripts/verify-csp-html.ts` inspects every generated HTML file with a real HTML AST parser (`parse5`/`htmlparser2`) confirming zero inline `<script>`, `<style>`, `on*` handlers, or `data:` asset URIs (`build.assetsInlineLimit: 0` + `build.modulePreload.polyfill: false`).
 - **Exact Edge Header Parity (`CloudFront ResponseHeadersPolicy` / `GCP BackendBucket customResponseHeaders` / `Nginx CI Parity`):**
   ```text
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; frame-src https://open.spotify.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests
   Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY

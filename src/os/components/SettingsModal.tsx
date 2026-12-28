@@ -13,6 +13,7 @@ export interface SettingsModalProps {
   readonly onApplyWallpaper: (theme: WallpaperTheme) => void;
   readonly onResetWallpaper: () => void;
   readonly onToggleReducedMotion: () => void;
+  readonly onResetOnboarding?: (() => void) | undefined;
 }
 
 export function SettingsModal({
@@ -22,7 +23,8 @@ export function SettingsModal({
   onClose,
   onApplyWallpaper,
   onResetWallpaper,
-  onToggleReducedMotion
+  onToggleReducedMotion,
+  onResetOnboarding
 }: SettingsModalProps) {
   if (!isOpen) {
     return null;
@@ -36,6 +38,7 @@ export function SettingsModal({
       onApplyWallpaper={onApplyWallpaper}
       onResetWallpaper={onResetWallpaper}
       onToggleReducedMotion={onToggleReducedMotion}
+      onResetOnboarding={onResetOnboarding}
     />
   );
 }
@@ -46,7 +49,8 @@ function SettingsDialog({
   onClose,
   onApplyWallpaper,
   onResetWallpaper,
-  onToggleReducedMotion
+  onToggleReducedMotion,
+  onResetOnboarding
 }: Omit<SettingsModalProps, 'isOpen'>) {
   const [draftWallpaper, setDraftWallpaper] = useState<WallpaperTheme>(currentWallpaper);
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -140,14 +144,28 @@ function SettingsDialog({
           </section>
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border-subtle)] pt-3">
-            <button
-              type="button"
-              onClick={onToggleReducedMotion}
-              aria-pressed={reducedMotionOverride}
-              className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-3 py-1.5 font-mono text-xs font-semibold text-[var(--color-ink-primary)]"
-            >
-              Reduce Motion: {reducedMotionOverride ? 'On' : 'Auto'}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={onToggleReducedMotion}
+                aria-pressed={reducedMotionOverride}
+                className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-3 py-1.5 font-mono text-xs font-semibold text-[var(--color-ink-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-teal-primary)]"
+              >
+                Reduce Motion: {reducedMotionOverride ? 'On' : 'Auto'}
+              </button>
+              {onResetOnboarding !== undefined ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onResetOnboarding();
+                  }}
+                  className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-ochre-tint)] px-3 py-1.5 font-mono text-xs font-semibold text-[var(--color-ink-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-teal-primary)]"
+                >
+                  Restart Walkthrough Tour
+                </button>
+              ) : null}
+            </div>
 
             <div className="flex items-center gap-2">
               <button

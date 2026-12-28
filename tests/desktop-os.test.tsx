@@ -285,4 +285,24 @@ describe('Task 01.7 Content Integrity — Verified Gate ([]), 13-Field Case Stud
     fireEvent.click(screen.getByRole('tab', { name: /5\. DevOps Basics & CI\/CD/i }));
     expect(screen.getByText(/Linux & Nginx Reverse Proxy/i)).toBeTruthy();
   });
+
+  it('restores auto-maximized mobile/tablet windows on widen and blocks %/() terminal metacharacters', () => {
+    const store = createWindowStore('about');
+    store.getState().setWorkspaceDimensions(664, 880, 768);
+    expect(store.getState().windows.about?.mode).toBe('maximized');
+    expect(store.getState().windows.about?.bounds.width).toBe(648);
+    expect(store.getState().windows.about?.autoMaximizedByViewport).toBe(true);
+
+    store.getState().setWorkspaceDimensions(1330, 820, 1440);
+    expect(store.getState().windows.about?.mode).toBe('normal');
+    expect(store.getState().windows.about?.autoMaximizedByViewport).toBe(false);
+
+    // Explicit manual maximize stays maximized when viewport resizes slightly
+    store.getState().toggleMaximizeApp('about');
+    store.getState().setWorkspaceDimensions(1366, 800);
+    expect(store.getState().windows.about?.mode).toBe('maximized');
+
+    const blocked = executeTerminalCommand('projects %(whoami)');
+    expect(blocked.lines.some((line) => line.kind === 'error')).toBe(true);
+  });
 });

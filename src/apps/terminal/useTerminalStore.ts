@@ -1,7 +1,10 @@
 import { create } from 'zustand';
 import {
   MAX_HISTORY_ENTRIES,
+  MAX_LINE_CHARS,
   MAX_OUTPUT_LINES,
+  MAX_TERMINAL_INPUT_CHARS,
+  sanitizeTerminalText,
   type TerminalLine
 } from '../../lib/terminalParser.ts';
 
@@ -38,9 +41,18 @@ export const useTerminalStore = create<TerminalState>((set) => ({
 
   appendInteraction: (promptText, responseLines) =>
     set((state) => {
+      const cleanPrompt = sanitizeTerminalText(promptText).slice(0, MAX_TERMINAL_INPUT_CHARS);
       const incoming: TerminalLine[] = [
-        { id: nextLineId(), kind: 'prompt', text: `visitor@dev-os:~$ ${promptText}` },
-        ...responseLines.map((line) => ({ ...line, id: nextLineId() }))
+        {
+          id: nextLineId(),
+          kind: 'prompt',
+          text: `visitor@dev-os:~$ ${cleanPrompt}`.slice(0, MAX_LINE_CHARS)
+        },
+        ...responseLines.map((line) => ({
+          ...line,
+          id: nextLineId(),
+          text: sanitizeTerminalText(line.text).slice(0, MAX_LINE_CHARS)
+        }))
       ];
       const merged = [...state.lines, ...incoming];
       const trimmed = merged.length > MAX_OUTPUT_LINES ? merged.slice(merged.length - MAX_OUTPUT_LINES) : merged;
@@ -49,7 +61,7 @@ export const useTerminalStore = create<TerminalState>((set) => ({
 
   pushHistory: (cmd) =>
     set((state) => {
-      const cleaned = cmd.trim();
+      const cleaned = sanitizeTerminalText(cmd).slice(0, MAX_TERMINAL_INPUT_CHARS);
       if (cleaned.length === 0 || state.history[state.history.length - 1] === cleaned) {
         return state;
       }

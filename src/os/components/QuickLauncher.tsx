@@ -80,7 +80,7 @@ function QuickLauncherDialog({
           <label htmlFor="quick-launcher-search" className="sr-only">
             Filter applications
           </label>
-          <div className="flex items-center gap-2 rounded-[var(--radius-control)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] px-2.5 py-1.5">
+          <div className="flex items-center gap-2 rounded-[var(--radius-control)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-[var(--color-teal-primary)]">
             <SearchGlyphIcon className="h-4 w-4 shrink-0" />
             <input
               id="quick-launcher-search"

@@ -48,7 +48,7 @@ export function RagStudioApp({ onOpenApp }: RagStudioAppProps) {
 
   const positiveRanked = ranked.filter((r) => r.finalScore > 0);
   const topThree = positiveRanked.slice(0, 3);
-  const matchedGolden = SAMPLE_RAG_QUERIES.find((item) => item.query === query);
+  const matchedGolden = SAMPLE_RAG_QUERIES.find((item) => item.query.trim() === query.trim());
   const firstHitIndex =
     matchedGolden !== undefined
       ? positiveRanked.findIndex((item) => item.chunk.docId === matchedGolden.expectedDocId)
@@ -113,6 +113,7 @@ export function RagStudioApp({ onOpenApp }: RagStudioAppProps) {
                 key={sq.id}
                 type="button"
                 onClick={() => setQuery(sq.query)}
+                aria-pressed={query.trim() === sq.query}
                 className={`rounded-[4px] border px-2.5 py-1 text-left font-sans text-xs font-semibold ${
                   query === sq.query
                     ? 'border-[var(--color-border-strong)] bg-[var(--color-ochre-tint)] shadow-[1px_1px_0px_#2B2723]'
@@ -273,7 +274,7 @@ export function RagStudioApp({ onOpenApp }: RagStudioAppProps) {
               value={customDocText}
               onChange={(e) => setCustomDocText(e.target.value)}
               placeholder="Paste sample engineering notes to chunk & index alongside built-in docs..."
-              className="w-full rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-2 font-sans text-xs outline-none"
+              className="w-full rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-2 font-sans text-xs focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-teal-primary)]"
             />
           </section>
 

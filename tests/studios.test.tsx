@@ -31,6 +31,12 @@ describe('Task 01.5 — Deterministic AI & Backend Studio Engines', () => {
     expect(
       validateAgentToolPayload('{"tool":"search_verified_projects","query":"rag","limit":3,"__proto__":{"x":1}}').ok
     ).toBe(false);
+    expect(
+      validateAgentToolPayload('{"tool":"search_verified_projects","query":"rag","limit":3,"\\u005f\\u005fproto\\u005f\\u005f":{"x":1}}').ok
+    ).toBe(false);
+    expect(
+      validateAgentToolPayload('{"tool":"search_verified_projects","query":"rag \\"hybrid\\"","limit":3}').ok
+    ).toBe(true);
   });
 
   it('chunks documents with overlap, ranks deterministically, and escapes XML delimiters in RAG', () => {
@@ -134,6 +140,7 @@ describe('Task 01.5 — Interactive Studio UIs (Explore & Technical Modes)', () 
     expect(screen.getByText('100%')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Gemma-2-9B/i }));
     expect(screen.getByText(/head_dim=256/i)).toBeTruthy();
+    expect(screen.getByText(/Keep tied embed_tokens in FP16/i)).toBeTruthy();
   });
 
   it('simulates RBAC, Redis cache hit/miss, DLQ retries, and 429 rate limiting in BackendStudioApp', () => {

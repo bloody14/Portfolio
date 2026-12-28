@@ -402,7 +402,7 @@ export function BackendStudioApp({ onOpenApp }: BackendStudioAppProps) {
               {
                 title: '4. Environment Management & Monitoring',
                 explore: 'Keeps dev, staging, and production settings isolated while tracking uptime and error logs.',
-                technical: 'Strict `.env` separation keeps secrets outside Git, alongside structured JSON logs, `/healthz` readiness probes, and latency/error alerting.'
+                technical: 'Strict `.env` separation keeps secrets outside Git, alongside structured JSON logs, `/readyz` readiness & `/healthz` liveness probes, and latency/error alerting.'
               }
             ].map((card) => (
               <div
