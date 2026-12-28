@@ -1,4 +1,9 @@
 import { useState } from 'react';
+import {
+  DRAFT_PROJECT_CASE_STUDIES,
+  type CaseStudyLifecycleStatus,
+  type StructuredProjectCaseStudy
+} from '../../data/verified/candidateCaseStudies.ts';
 import { PORTFOLIO_FOUNDATION } from '../../data/verified/shell.ts';
 import type { AppId, VerifiedProjectRecord } from '../../data/verified/types.ts';
 import { ExternalLink } from '../../components/ui/ExternalLink.tsx';
@@ -6,51 +11,126 @@ import { DesktopFolderIcon } from '../../components/icons/OsIcons.tsx';
 
 export interface ProjectsAppProps {
   readonly projects?: readonly VerifiedProjectRecord[];
+  readonly draftStudies?: readonly StructuredProjectCaseStudy[];
   readonly onOpenApp?: (id: AppId) => void;
 }
 
-type StageFilter = 'all' | 'deployed' | 'tested' | 'verified';
+type StatusFilter = 'all' | CaseStudyLifecycleStatus;
+
+const STATUS_STYLE: Readonly<
+  Record<CaseStudyLifecycleStatus, { readonly label: string; readonly cls: string }>
+> = {
+  verified: {
+    label: 'Verified',
+    cls: 'border-[var(--color-border-strong)] bg-[var(--color-sage-tint)] text-[var(--color-ink-primary)]'
+  },
+  prototype: {
+    label: 'Prototype',
+    cls: 'border-[var(--color-border-strong)] bg-[var(--color-teal-tint)] text-[var(--color-ink-primary)]'
+  },
+  in_progress: {
+    label: 'In Progress',
+    cls: 'border-[var(--color-border-strong)] bg-[var(--color-ochre-tint)] text-[var(--color-ink-primary)]'
+  },
+  planned: {
+    label: 'Planned',
+    cls: 'border-[var(--color-border-subtle)] bg-[var(--color-surface-beige)] text-[var(--color-ink-secondary)]'
+  }
+};
+
+function adaptVerifiedRecordToCaseStudy(proj: VerifiedProjectRecord): StructuredProjectCaseStudy {
+  return {
+    slug: proj.slug,
+    projectName: proj.title,
+    subtitle: proj.subtitle ?? 'Verified Portfolio Case Study',
+    currentDevelopmentStatus: proj.maturityStage === 'verified' || proj.maturityStage === 'deployed' ? 'verified' : 'in_progress',
+    statusSummaryBadge: proj.implementationStatusLabel ?? proj.maturityStage,
+    problemStatement: proj.problemStatement ?? proj.summary,
+    objective: proj.engineeringObjective ?? proj.summary,
+    actualRoleAndContribution: proj.evidence.personalContribution,
+    architecture: {
+      summary: proj.technicalApproach ?? proj.summary,
+      backend: proj.backendArchitecture ?? 'Verified implementation details attached in evidence record.',
+      frontendOrClient: 'Static-safe client presentation.'
+    },
+    technologyStack: {
+      confirmedOrStated: proj.technologies ?? [],
+      pendingVerificationNote: 'Verified project record.'
+    },
+    implementedFeatures: {
+      verifiedNow: proj.completedScope ?? [proj.evidence.implementationEvidence],
+      unverifiedOrPlanned: proj.plannedScope ?? []
+    },
+    aiMlMethodology: proj.aiMlArchitecture ?? 'Not applicable / verified in record.',
+    evaluationAndMeasurableResults: {
+      status: 'verified',
+      summary: proj.evidence.testReportRef ?? proj.evidence.implementationEvidence
+    },
+    repositoryUrl: proj.evidence.repositoryUrl ?? null,
+    demoUrl: proj.evidence.workingDemoUrl ?? null,
+    evidenceAndScreenshots: proj.evidence,
+    ...(proj.deliverablesTable !== undefined ? { deliverablesTable: proj.deliverablesTable } : {}),
+    pendingVerificationItems: []
+  };
+}
 
 export function ProjectsApp({
   projects = PORTFOLIO_FOUNDATION.verifiedProjects,
+  draftStudies,
   onOpenApp
 }: ProjectsAppProps) {
-  const [filter, setFilter] = useState<StageFilter>('all');
-  const [selectedSlug, setSelectedSlug] = useState<string | null>(() => projects[0]?.slug ?? null);
+  const effectiveDrafts =
+    draftStudies !== undefined ? draftStudies : projects === PORTFOLIO_FOUNDATION.verifiedProjects ? DRAFT_PROJECT_CASE_STUDIES : [];
 
-  const visibleProjects = projects.filter((proj) => {
+  const allCaseStudies: readonly StructuredProjectCaseStudy[] = [
+    ...projects.map(adaptVerifiedRecordToCaseStudy),
+    ...effectiveDrafts
+  ];
+
+  const [filter, setFilter] = useState<StatusFilter>('all');
+  const [selectedSlug, setSelectedSlug] = useState<string | null>(() => allCaseStudies[0]?.slug ?? null);
+
+  const visibleStudies = allCaseStudies.filter((item) => {
     if (filter === 'all') {
       return true;
     }
-    return proj.maturityStage === filter;
+    return item.currentDevelopmentStatus === filter;
   });
 
-  const activeProject =
-    visibleProjects.find((item) => item.slug === selectedSlug) ?? visibleProjects[0] ?? null;
+  const activeStudy =
+    visibleStudies.find((item) => item.slug === selectedSlug) ?? visibleStudies[0] ?? null;
+
+  const counts = {
+    verified: allCaseStudies.filter((s) => s.currentDevelopmentStatus === 'verified').length,
+    prototype: allCaseStudies.filter((s) => s.currentDevelopmentStatus === 'prototype').length,
+    in_progress: allCaseStudies.filter((s) => s.currentDevelopmentStatus === 'in_progress').length,
+    planned: allCaseStudies.filter((s) => s.currentDevelopmentStatus === 'planned').length
+  };
 
   return (
-    <div className="grid h-full min-h-[260px] gap-3 p-3.5 md:grid-cols-[170px_1fr]">
+    <div className="grid h-full min-h-[280px] gap-3 p-3.5 md:grid-cols-[190px_1fr]">
       <aside
         aria-label="Project Filters"
-        className="rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] p-2.5"
+        className="rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] p-3"
       >
-        <p className="font-mono text-[11px] font-bold uppercase tracking-wide text-[var(--color-ink-primary)]">
-          Explorer
+        <p className="font-mono text-xs font-bold uppercase tracking-wide text-[var(--color-ink-primary)]">
+          Status Filter
         </p>
         <div className="mt-2 flex flex-col gap-1">
           {(
             [
-              { id: 'all', label: `All (${projects.length})` },
-              { id: 'deployed', label: 'Deployed' },
-              { id: 'tested', label: 'Research / Colab' },
-              { id: 'verified', label: 'Verified' }
+              { id: 'all', label: `All (${allCaseStudies.length})` },
+              { id: 'verified', label: `Verified (${counts.verified})` },
+              { id: 'in_progress', label: `In Progress (${counts.in_progress})` },
+              { id: 'prototype', label: `Prototype (${counts.prototype})` },
+              { id: 'planned', label: `Planned (${counts.planned})` }
             ] as const
           ).map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => setFilter(item.id)}
-              className={`rounded-[4px] border px-2 py-1 text-left font-mono text-xs font-semibold transition-colors ${
+              className={`rounded-[4px] border px-2.5 py-1.5 text-left font-mono text-xs font-semibold transition-colors ${
                 filter === item.id
                   ? 'border-[var(--color-border-strong)] bg-[var(--color-ochre-tint)] text-[var(--color-ink-primary)] shadow-[1px_1px_0px_#2B2723]'
                   : 'border-transparent text-[var(--color-ink-primary)] hover:border-[var(--color-border-subtle)] hover:bg-[var(--color-surface-paper)]'
@@ -61,35 +141,45 @@ export function ProjectsApp({
           ))}
         </div>
 
-        <p className="mt-3 border-t border-[var(--color-border-subtle)] pt-2 text-[11px] leading-snug text-[var(--color-ink-secondary)]">
-          Showing owner-verified case studies only. Missing URLs remain hidden.
-        </p>
+        <div className="mt-3 space-y-1.5 border-t border-[var(--color-border-subtle)] pt-2.5 text-xs leading-snug text-[var(--color-ink-secondary)]">
+          <p className="font-mono font-bold text-[var(--color-ink-primary)]">
+            Verified Gate: {projects.length}
+          </p>
+          <p>
+            <code>verifiedProjects</code> stays <code>[]</code> until source code, benchmarks &amp; owner approval are
+            confirmed.
+          </p>
+        </div>
       </aside>
 
       <section aria-label="Case Studies Pane" className="os-scrollbar min-w-0 space-y-3 overflow-y-auto pr-0.5">
-        {visibleProjects.length === 0 ? (
-          <div className="rounded-[var(--radius-control)] border-[1.5px] border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-beige)]/70 p-3.5">
-            <div className="flex items-start gap-2.5">
+        {visibleStudies.length === 0 ? (
+          <div className="rounded-[var(--radius-control)] border-[1.5px] border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-beige)]/75 p-4">
+            <div className="flex items-start gap-3">
               <DesktopFolderIcon className="h-8 w-9 shrink-0" />
-              <div className="space-y-1.5">
-                <h2 className="text-sm font-bold text-[var(--color-ink-primary)]">
-                  No Projects Match Selected Filter
+              <div className="space-y-2">
+                <h2 className="text-base font-bold text-[var(--color-ink-primary)]">
+                  {filter === 'verified'
+                    ? `Verified Case Studies Awaiting Owner Sign-Off (${projects.length} promoted)`
+                    : 'No Case Studies in This Lifecycle Stage Yet'}
                 </h2>
-                <p className="text-xs leading-relaxed text-[var(--color-ink-primary)]">
-                  Switch back to &ldquo;All ({projects.length})&rdquo; to inspect available verified engineering work.
+                <p className="text-sm leading-relaxed text-[var(--color-ink-primary)]">
+                  {filter === 'verified'
+                    ? 'Candidate projects (AssetFlow AI & SIH Next Route) are currently tracked honestly under In Progress and Prototype until repository audits and quantitative benchmarks are completed.'
+                    : 'Switch back to All to inspect prepared case studies and their explicit verification status.'}
                 </p>
                 <div className="flex flex-wrap gap-2 pt-1">
                   <button
                     type="button"
                     onClick={() => setFilter('all')}
-                    className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] px-2.5 py-1 font-mono text-xs font-semibold text-[var(--color-ink-primary)] shadow-[1px_1px_0px_#2B2723]"
+                    className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] px-3 py-1 font-mono text-xs font-bold text-[var(--color-ink-primary)] shadow-[1px_1px_0px_#2B2723]"
                   >
-                    Show All
+                    Show All ({allCaseStudies.length})
                   </button>
                   <button
                     type="button"
                     onClick={() => onOpenApp?.('about')}
-                    className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-teal-tint)] px-2.5 py-1 font-mono text-xs font-semibold text-[var(--color-ink-primary)] shadow-[1px_1px_0px_#2B2723]"
+                    className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-teal-tint)] px-3 py-1 font-mono text-xs font-bold text-[var(--color-ink-primary)] shadow-[1px_1px_0px_#2B2723]"
                   >
                     Finder
                   </button>
@@ -100,14 +190,15 @@ export function ProjectsApp({
         ) : (
           <div className="space-y-3">
             <div className="grid gap-2 sm:grid-cols-2">
-              {visibleProjects.map((proj) => {
-                const isSelected = activeProject?.slug === proj.slug;
+              {visibleStudies.map((study) => {
+                const isSelected = activeStudy?.slug === study.slug;
+                const badge = STATUS_STYLE[study.currentDevelopmentStatus];
                 return (
                   <button
-                    key={proj.slug}
+                    key={study.slug}
                     type="button"
-                    onClick={() => setSelectedSlug(proj.slug)}
-                    className={`flex items-start gap-2 rounded-[var(--radius-control)] border p-2.5 text-left transition-colors ${
+                    onClick={() => setSelectedSlug(study.slug)}
+                    className={`flex items-start gap-2.5 rounded-[var(--radius-control)] border p-2.5 text-left transition-colors ${
                       isSelected
                         ? 'border-[var(--color-border-strong)] bg-[var(--color-ochre-tint)] shadow-[1px_1px_0px_#2B2723]'
                         : 'border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] hover:bg-[var(--color-surface-beige)]'
@@ -115,11 +206,13 @@ export function ProjectsApp({
                   >
                     <DesktopFolderIcon className="h-7 w-8 shrink-0" />
                     <span className="min-w-0">
-                      <span className="block truncate font-mono text-xs font-bold text-[var(--color-ink-primary)]">
-                        {proj.title}
+                      <span className="block truncate font-mono text-sm font-bold text-[var(--color-ink-primary)]">
+                        {study.projectName}
                       </span>
-                      <span className="mt-0.5 inline-block rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-[var(--color-ink-primary)]">
-                        {proj.maturityStage}
+                      <span
+                        className={`mt-1 inline-block rounded-[4px] border px-2 py-0.5 font-mono text-xs font-bold uppercase ${badge.cls}`}
+                      >
+                        {badge.label}
                       </span>
                     </span>
                   </button>
@@ -127,129 +220,111 @@ export function ProjectsApp({
               })}
             </div>
 
-            {activeProject !== null ? (
-              <article className="space-y-3 rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-3.5">
+            {activeStudy !== null ? (
+              <article className="space-y-3.5 rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--color-border-subtle)] pb-2.5">
                   <div>
-                    <h2 className="text-lg font-bold text-[var(--color-ink-primary)] sm:text-xl">{activeProject.title}</h2>
-                    {activeProject.subtitle ? (
-                      <p className="font-mono text-xs font-semibold text-[var(--color-teal-primary)]">
-                        {activeProject.subtitle}
-                      </p>
-                    ) : null}
+                    <h2 className="text-lg font-bold text-[var(--color-ink-primary)] sm:text-xl">
+                      {activeStudy.projectName}
+                    </h2>
+                    <p className="font-mono text-xs font-semibold text-[var(--color-teal-primary)]">
+                      {activeStudy.subtitle}
+                    </p>
                   </div>
-                  <span className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-sage-tint)] px-2.5 py-0.5 font-mono text-xs font-bold text-[var(--color-ink-primary)]">
-                    Verified {activeProject.evidence.lastVerifiedDate}
+                  <span
+                    className={`rounded-[4px] border px-2.5 py-0.5 font-mono text-xs font-bold ${STATUS_STYLE[activeStudy.currentDevelopmentStatus].cls}`}
+                  >
+                    {activeStudy.statusSummaryBadge}
                   </span>
                 </div>
 
-                {activeProject.implementationStatusLabel ? (
-                  <p className="rounded-[4px] border border-[var(--color-border-subtle)] bg-[var(--color-ochre-tint)]/75 px-3 py-2 font-mono text-xs font-semibold text-[var(--color-ink-primary)]">
-                    Status: {activeProject.implementationStatusLabel}
-                  </p>
-                ) : null}
-
-                <p className="text-sm leading-relaxed text-[var(--color-ink-primary)]">{activeProject.summary}</p>
-
-                {activeProject.problemStatement || activeProject.engineeringObjective ? (
-                  <div className="grid gap-2.5 text-sm sm:grid-cols-2">
-                    {activeProject.problemStatement ? (
-                      <div className="rounded-[4px] border border-[var(--color-border-subtle)] bg-[var(--color-surface-beige)]/75 p-3">
-                        <p className="font-mono text-xs font-bold text-[var(--color-teal-primary)]">Problem Statement</p>
-                        <p className="mt-1 leading-relaxed text-[var(--color-ink-primary)]">
-                          {activeProject.problemStatement}
-                        </p>
-                      </div>
-                    ) : null}
-                    {activeProject.engineeringObjective ? (
-                      <div className="rounded-[4px] border border-[var(--color-border-subtle)] bg-[var(--color-surface-beige)]/75 p-3">
-                        <p className="font-mono text-xs font-bold text-[var(--color-teal-primary)]">Engineering Objectives</p>
-                        <p className="mt-1 leading-relaxed text-[var(--color-ink-primary)]">
-                          {activeProject.engineeringObjective}
-                        </p>
-                      </div>
-                    ) : null}
-                  </div>
-                ) : null}
-
-                {activeProject.technicalApproach ? (
-                  <div className="rounded-[4px] border border-[var(--color-border-subtle)] bg-[var(--color-surface-paper)] p-3 text-sm">
-                    <p className="font-mono text-xs font-bold text-[var(--color-ink-primary)]">Technical Approach &amp; Execution</p>
-                    <p className="mt-1 leading-relaxed text-[var(--color-ink-primary)]">
-                      {activeProject.technicalApproach}
-                    </p>
-                  </div>
-                ) : null}
-
-                {activeProject.backendArchitecture || activeProject.aiMlArchitecture ? (
-                  <div className="grid gap-2.5 text-sm sm:grid-cols-2">
-                    {activeProject.backendArchitecture ? (
-                      <div className="rounded-[4px] border border-[var(--color-border-subtle)] bg-[var(--color-surface-beige)] p-3">
-                        <p className="font-mono text-xs font-bold text-[var(--color-ink-primary)]">Backend &amp; Execution Architecture</p>
-                        <p className="mt-1 leading-relaxed text-[var(--color-ink-primary)]">
-                          {activeProject.backendArchitecture}
-                        </p>
-                      </div>
-                    ) : null}
-                    {activeProject.aiMlArchitecture ? (
-                      <div className="rounded-[4px] border border-[var(--color-border-subtle)] bg-[var(--color-surface-beige)] p-3">
-                        <p className="font-mono text-xs font-bold text-[var(--color-ink-primary)]">AI / Optimization Architecture</p>
-                        <p className="mt-1 leading-relaxed text-[var(--color-ink-primary)]">
-                          {activeProject.aiMlArchitecture}
-                        </p>
-                      </div>
-                    ) : null}
-                  </div>
-                ) : null}
-
                 <div className="grid gap-2.5 text-sm sm:grid-cols-2">
-                  <div className="rounded-[4px] border border-[var(--color-border-subtle)] bg-[var(--color-surface-beige)] p-3">
-                    <p className="font-mono text-xs font-bold text-[var(--color-ink-primary)]">Personal Contribution</p>
-                    <p className="mt-1 leading-relaxed text-[var(--color-ink-primary)]">
-                      {activeProject.evidence.personalContribution}
+                  <div className="rounded-[4px] border border-[var(--color-border-subtle)] bg-[var(--color-surface-beige)]/75 p-3">
+                    <p className="font-mono text-xs font-bold text-[var(--color-teal-primary)]">Problem Statement</p>
+                    <p className="mt-1 leading-relaxed text-[var(--color-ink-primary)]">{activeStudy.problemStatement}</p>
+                  </div>
+                  <div className="rounded-[4px] border border-[var(--color-border-subtle)] bg-[var(--color-surface-beige)]/75 p-3">
+                    <p className="font-mono text-xs font-bold text-[var(--color-teal-primary)]">Objective</p>
+                    <p className="mt-1 leading-relaxed text-[var(--color-ink-primary)]">{activeStudy.objective}</p>
+                  </div>
+                </div>
+
+                <div className="rounded-[4px] border border-[var(--color-border-subtle)] bg-[var(--color-surface-beige)] p-3 text-sm">
+                  <p className="font-mono text-xs font-bold text-[var(--color-ink-primary)]">
+                    My Actual Role &amp; Contribution
+                  </p>
+                  <p className="mt-1 leading-relaxed text-[var(--color-ink-primary)]">
+                    {activeStudy.actualRoleAndContribution}
+                  </p>
+                </div>
+
+                <div className="grid gap-2.5 text-sm sm:grid-cols-3">
+                  <div className="rounded-[4px] border border-[var(--color-border-subtle)] bg-[var(--color-surface-paper)] p-3">
+                    <p className="font-mono text-xs font-bold text-[var(--color-ink-primary)]">Architecture Overview</p>
+                    <p className="mt-1 leading-relaxed text-[var(--color-ink-secondary)]">
+                      {activeStudy.architecture.summary}
                     </p>
                   </div>
-                  <div className="rounded-[4px] border border-[var(--color-border-subtle)] bg-[var(--color-surface-beige)] p-3">
-                    <p className="font-mono text-xs font-bold text-[var(--color-ink-primary)]">Implementation Evidence</p>
-                    <p className="mt-1 leading-relaxed text-[var(--color-ink-primary)]">
-                      {activeProject.evidence.implementationEvidence}
+                  <div className="rounded-[4px] border border-[var(--color-border-subtle)] bg-[var(--color-surface-paper)] p-3">
+                    <p className="font-mono text-xs font-bold text-[var(--color-ink-primary)]">Backend &amp; Execution</p>
+                    <p className="mt-1 leading-relaxed text-[var(--color-ink-secondary)]">
+                      {activeStudy.architecture.backend}
+                    </p>
+                  </div>
+                  <div className="rounded-[4px] border border-[var(--color-border-subtle)] bg-[var(--color-surface-paper)] p-3">
+                    <p className="font-mono text-xs font-bold text-[var(--color-ink-primary)]">Client / Interface</p>
+                    <p className="mt-1 leading-relaxed text-[var(--color-ink-secondary)]">
+                      {activeStudy.architecture.frontendOrClient}
                     </p>
                   </div>
                 </div>
 
-                {activeProject.completedScope || activeProject.plannedScope ? (
-                  <div className="grid gap-2 text-xs sm:grid-cols-2">
-                    {activeProject.completedScope ? (
-                      <div className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-sage-tint)]/45 p-2.5">
-                        <p className="font-mono font-bold text-[var(--color-ink-primary)]">Completed Scope</p>
-                        <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[var(--color-ink-primary)]">
-                          {activeProject.completedScope.map((item) => (
-                            <li key={item}>{item}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    ) : null}
-                    {activeProject.plannedScope ? (
-                      <div className="rounded-[4px] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-ochre-tint)]/40 p-2.5">
-                        <p className="font-mono font-bold text-[var(--color-ink-primary)]">Planned / In Development</p>
-                        <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[var(--color-ink-secondary)]">
-                          {activeProject.plannedScope.map((item) => (
-                            <li key={item}>{item}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    ) : null}
+                <div className="grid gap-2.5 text-sm sm:grid-cols-2">
+                  <div className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-sage-tint)]/40 p-3">
+                    <p className="font-mono text-xs font-bold text-[var(--color-ink-primary)]">
+                      Observed / Confirmed Evidence
+                    </p>
+                    <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[var(--color-ink-primary)]">
+                      {activeStudy.implementedFeatures.verifiedNow.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
                   </div>
-                ) : null}
+                  <div className="rounded-[4px] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-ochre-tint)]/45 p-3">
+                    <p className="font-mono text-xs font-bold text-[var(--color-ink-primary)]">
+                      Pending Audit / Further Development
+                    </p>
+                    <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[var(--color-ink-secondary)]">
+                      {activeStudy.implementedFeatures.unverifiedOrPlanned.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
 
-                {activeProject.deliverablesTable && activeProject.deliverablesTable.length > 0 ? (
+                <div className="grid gap-2.5 text-sm sm:grid-cols-2">
+                  <div className="rounded-[4px] border border-[var(--color-border-subtle)] bg-[var(--color-surface-beige)]/70 p-3">
+                    <p className="font-mono text-xs font-bold text-[var(--color-teal-primary)]">AI / ML Methodology</p>
+                    <p className="mt-1 leading-relaxed text-[var(--color-ink-primary)]">{activeStudy.aiMlMethodology}</p>
+                  </div>
+                  <div className="rounded-[4px] border border-[var(--color-border-subtle)] bg-[var(--color-surface-beige)]/70 p-3">
+                    <p className="font-mono text-xs font-bold text-[var(--color-teal-primary)]">
+                      Evaluation &amp; Measurable Results ({activeStudy.evaluationAndMeasurableResults.status})
+                    </p>
+                    <p className="mt-1 leading-relaxed text-[var(--color-ink-primary)]">
+                      {activeStudy.evaluationAndMeasurableResults.summary}
+                    </p>
+                  </div>
+                </div>
+
+                {activeStudy.deliverablesTable && activeStudy.deliverablesTable.length > 0 ? (
                   <div className="space-y-1.5">
                     <p className="font-mono text-xs font-bold text-[var(--color-ink-primary)]">
                       Delivery Table (Expected Deliverables)
                     </p>
                     <div className="overflow-x-auto rounded-[4px] border border-[var(--color-border-strong)]">
-                      <table className="w-full border-collapse text-left text-xs">
-                        <thead className="border-b border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] font-mono text-[11px] font-bold">
+                      <table className="w-full border-collapse text-left text-xs sm:text-sm">
+                        <thead className="border-b border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] font-mono text-xs font-bold">
                           <tr>
                             <th className="px-2.5 py-1.5">Deliverable</th>
                             <th className="px-2.5 py-1.5">Engineering Scope</th>
@@ -257,7 +332,7 @@ export function ProjectsApp({
                           </tr>
                         </thead>
                         <tbody>
-                          {activeProject.deliverablesTable.map((row) => (
+                          {activeStudy.deliverablesTable.map((row) => (
                             <tr
                               key={row.deliverable}
                               className="border-t border-[var(--color-border-subtle)] bg-[var(--color-surface-paper)]"
@@ -266,7 +341,7 @@ export function ProjectsApp({
                                 {row.deliverable}
                               </td>
                               <td className="px-2.5 py-1.5 text-[var(--color-ink-secondary)]">{row.scope}</td>
-                              <td className="px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[var(--color-teal-primary)]">
+                              <td className="px-2.5 py-1.5 font-mono text-xs font-semibold text-[var(--color-teal-primary)]">
                                 {row.status}
                               </td>
                             </tr>
@@ -277,67 +352,97 @@ export function ProjectsApp({
                   </div>
                 ) : null}
 
-                {activeProject.technologies && activeProject.technologies.length > 0 ? (
-                  <div className="flex flex-wrap gap-1.5 pt-0.5">
-                    {activeProject.technologies.map((tech) => (
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap gap-1.5">
+                    {activeStudy.technologyStack.confirmedOrStated.map((tech) => (
                       <span
                         key={tech}
-                        className="rounded-[4px] border border-[var(--color-border-subtle)] bg-[var(--color-surface-beige)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--color-ink-primary)]"
+                        className="rounded-[4px] border border-[var(--color-border-subtle)] bg-[var(--color-surface-beige)] px-2.5 py-1 font-mono text-xs font-semibold text-[var(--color-ink-primary)]"
                       >
                         {tech}
                       </span>
                     ))}
                   </div>
-                ) : null}
+                  <p className="font-mono text-xs text-[var(--color-ink-secondary)]">
+                    Note: {activeStudy.technologyStack.pendingVerificationNote}
+                  </p>
+                </div>
 
-                {activeProject.evidence.screenshotAssets.length > 0 ? (
+                {activeStudy.evidenceAndScreenshots.screenshotAssets.length > 0 ? (
                   <div className="space-y-1.5">
                     <p className="font-mono text-xs font-bold text-[var(--color-ink-primary)]">
-                      Verified Interface Preview
+                      Evidence &amp; Screenshots
                     </p>
                     <div className="grid gap-2.5 sm:grid-cols-2">
-                      {activeProject.evidence.screenshotAssets.map((imgSrc) => (
+                      {activeStudy.evidenceAndScreenshots.screenshotAssets.map((imgSrc) => (
                         <figure
                           key={imgSrc}
                           className="overflow-hidden rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)]"
                         >
                           <img
                             src={imgSrc}
-                            alt={`${activeProject.title} interface screenshot`}
+                            alt={`${activeStudy.projectName} interface screenshot`}
                             loading="lazy"
                             className="h-auto w-full object-cover"
                           />
-                          <figcaption className="px-2.5 py-1.5 font-mono text-[10px] text-[var(--color-ink-secondary)]">
-                            Owner-supplied preview ({activeProject.title}). Additional screens pending upload.
+                          <figcaption className="px-2.5 py-1.5 font-mono text-xs text-[var(--color-ink-secondary)]">
+                            {activeStudy.evidenceAndScreenshots.implementationEvidence}
                           </figcaption>
                         </figure>
                       ))}
                     </div>
                   </div>
+                ) : (
+                  <p className="rounded-[4px] border border-dashed border-[var(--color-border-subtle)] bg-[var(--color-surface-beige)]/60 px-3 py-2 font-mono text-xs text-[var(--color-ink-secondary)]">
+                    Screenshots Pending Verification — {activeStudy.evidenceAndScreenshots.implementationEvidence}
+                  </p>
+                )}
+
+                {activeStudy.pendingVerificationItems.length > 0 ? (
+                  <div className="rounded-[4px] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-beige)]/60 p-3 text-xs">
+                    <p className="font-mono font-bold text-[var(--color-terracotta-text)]">
+                      Still Required to Promote to Verified Status
+                    </p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[var(--color-ink-secondary)]">
+                      {activeStudy.pendingVerificationItems.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
                 ) : null}
 
                 <div className="flex flex-wrap gap-2 pt-1 font-mono text-xs font-semibold">
-                  {activeProject.evidence.repositoryUrl ? (
+                  {activeStudy.repositoryUrl !== null ? (
                     <ExternalLink
-                      href={activeProject.evidence.repositoryUrl}
-                      className="inline-flex items-center rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-ochre-tint)] px-2.5 py-1 text-[var(--color-ink-primary)] hover:bg-[var(--color-ochre-folder)]"
+                      href={activeStudy.repositoryUrl}
+                      className="inline-flex items-center rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-ochre-tint)] px-3 py-1.5 text-[var(--color-ink-primary)] hover:bg-[var(--color-ochre-folder)]"
                     >
                       Source Repository ↗
                     </ExternalLink>
-                  ) : null}
-                  {activeProject.evidence.workingDemoUrl ? (
+                  ) : (
+                    <span className="inline-flex items-center rounded-[4px] border border-dashed border-[var(--color-border-subtle)] bg-[var(--color-surface-beige)] px-3 py-1.5 text-[var(--color-ink-secondary)]">
+                      Repository URL: Pending Verification
+                    </span>
+                  )}
+
+                  {activeStudy.demoUrl !== null ? (
                     <ExternalLink
-                      href={activeProject.evidence.workingDemoUrl}
-                      className="inline-flex items-center rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-teal-tint)] px-2.5 py-1 text-[var(--color-ink-primary)]"
+                      href={activeStudy.demoUrl}
+                      className="inline-flex items-center rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-teal-tint)] px-3 py-1.5 text-[var(--color-ink-primary)]"
                     >
-                      Live Deployment ↗
+                      Live Demo ↗
                     </ExternalLink>
-                  ) : null}
-                  {activeProject.evidence.externalLinks?.map((item) => (
+                  ) : (
+                    <span className="inline-flex items-center rounded-[4px] border border-dashed border-[var(--color-border-subtle)] bg-[var(--color-surface-beige)] px-3 py-1.5 text-[var(--color-ink-secondary)]">
+                      Live Demo: Prototype Only (Not Deployed)
+                    </span>
+                  )}
+
+                  {activeStudy.evidenceAndScreenshots.externalLinks?.map((item) => (
                     <ExternalLink
                       key={item.url}
                       href={item.url}
-                      className="inline-flex items-center rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-2.5 py-1 text-[var(--color-ink-primary)]"
+                      className="inline-flex items-center rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-3 py-1.5 text-[var(--color-ink-primary)]"
                     >
                       {item.label} ↗
                     </ExternalLink>

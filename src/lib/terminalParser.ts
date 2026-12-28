@@ -1,3 +1,4 @@
+import { DRAFT_PROJECT_CASE_STUDIES } from '../data/verified/candidateCaseStudies.ts';
 import { OWNER_ACHIEVEMENTS, OWNER_CONTACTS, OWNER_IDENTITY, PORTFOLIO_FOUNDATION } from '../data/verified/shell.ts';
 import type { AppId } from '../data/verified/types.ts';
 
@@ -111,49 +112,48 @@ function buildProjectsResult(args: readonly string[]): TerminalCommandResult {
   const verified = PORTFOLIO_FOUNDATION.verifiedProjects;
   const slug = args[0];
 
-  if (verified.length === 0) {
-    return {
-      effect: { type: 'none' },
-      lines: [
-        {
-          kind: 'warn',
-          text: `Verified projects loaded: 0${slug !== undefined ? ` (requested "${slug}")` : ''}.`
-        },
-        {
-          kind: 'info',
-          text: 'Policy: Candidate projects remain excluded until ClaimEvidence verification is finalized.'
-        },
-        { kind: 'info', text: 'Tip: run "open projects" to inspect Project Studio.' }
-      ]
-    };
-  }
-
   if (slug !== undefined) {
-    const match = verified.find((proj) => proj.slug === slug);
-    if (match === undefined) {
+    const matchVerified = verified.find((proj) => proj.slug === slug);
+    if (matchVerified !== undefined) {
       return {
         effect: { type: 'none' },
-        lines: [{ kind: 'warn', text: `No verified project matched slug "${slug}".` }]
+        lines: [
+          { kind: 'accent', text: `${matchVerified.title} [${matchVerified.maturityStage.toUpperCase()}]` },
+          { kind: 'info', text: matchVerified.summary },
+          { kind: 'info', text: `Evidence verified: ${matchVerified.evidence.lastVerifiedDate}` }
+        ]
+      };
+    }
+    const matchDraft = DRAFT_PROJECT_CASE_STUDIES.find((study) => study.slug === slug);
+    if (matchDraft !== undefined) {
+      return {
+        effect: { type: 'none' },
+        lines: [
+          {
+            kind: 'warn',
+            text: `${matchDraft.projectName} [${matchDraft.currentDevelopmentStatus.toUpperCase()} — Draft Case Study]`
+          },
+          { kind: 'info', text: `Objective: ${matchDraft.objective}` },
+          { kind: 'info', text: `Evaluation: ${matchDraft.evaluationAndMeasurableResults.summary}` }
+        ]
       };
     }
     return {
       effect: { type: 'none' },
-      lines: [
-        { kind: 'accent', text: `${match.title} [${match.maturityStage.toUpperCase()}]` },
-        { kind: 'info', text: match.summary },
-        { kind: 'info', text: `Evidence verified: ${match.evidence.lastVerifiedDate}` }
-      ]
+      lines: [{ kind: 'warn', text: `No project matched slug "${slug}".` }]
     };
   }
 
   return {
     effect: { type: 'none' },
     lines: [
-      { kind: 'accent', text: `Verified Projects (${verified.length}):` },
-      ...verified.map((proj) => ({
+      { kind: 'accent', text: `Published Verified Projects: ${verified.length} (strict verification gate active)` },
+      { kind: 'info', text: `Staged Candidate Case Studies (${DRAFT_PROJECT_CASE_STUDIES.length}):` },
+      ...DRAFT_PROJECT_CASE_STUDIES.map((study) => ({
         kind: 'info' as const,
-        text: `  ${proj.slug.padEnd(20, ' ')} ${proj.title} (${proj.maturityStage})`
-      }))
+        text: `  ${study.slug.padEnd(18, ' ')} ${study.projectName} [${study.currentDevelopmentStatus}]`
+      })),
+      { kind: 'info', text: 'Tip: run "open projects" to inspect Problem, Architecture & Pending Verification fields.' }
     ]
   };
 }

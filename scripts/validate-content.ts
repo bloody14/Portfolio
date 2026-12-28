@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { DRAFT_PROJECT_CASE_STUDIES } from '../src/data/verified/candidateCaseStudies.ts';
+import { EDITABLE_OWNER_CONTENT } from '../src/data/verified/ownerContent.ts';
 import { OWNER_CERTIFICATES, OWNER_CONTACTS, PORTFOLIO_FOUNDATION } from '../src/data/verified/shell.ts';
 import { sanitizeExternalUrl } from '../src/lib/urlSafety.ts';
 
@@ -54,6 +56,50 @@ const VerifiedProjectSchema = z
   })
   .strict();
 
+const DraftCaseStudySchema = z
+  .object({
+    slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    projectName: z.string().min(1),
+    subtitle: z.string().min(1),
+    currentDevelopmentStatus: z.enum(['verified', 'prototype', 'in_progress', 'planned']),
+    statusSummaryBadge: z.string().min(1),
+    problemStatement: z.string().min(1),
+    objective: z.string().min(1),
+    actualRoleAndContribution: z.string().min(1),
+    architecture: z
+      .object({
+        summary: z.string().min(1),
+        backend: z.string().min(1),
+        frontendOrClient: z.string().min(1)
+      })
+      .strict(),
+    technologyStack: z
+      .object({
+        confirmedOrStated: z.array(z.string().min(1)).readonly(),
+        pendingVerificationNote: z.string().min(1)
+      })
+      .strict(),
+    implementedFeatures: z
+      .object({
+        verifiedNow: z.array(z.string().min(1)).readonly(),
+        unverifiedOrPlanned: z.array(z.string().min(1)).readonly()
+      })
+      .strict(),
+    aiMlMethodology: z.string().min(1),
+    evaluationAndMeasurableResults: z
+      .object({
+        status: z.enum(['verified', 'pending']),
+        summary: z.string().min(1)
+      })
+      .strict(),
+    repositoryUrl: z.string().nullable(),
+    demoUrl: z.string().nullable(),
+    evidenceAndScreenshots: ClaimEvidenceSchema,
+    deliverablesTable: z.array(DeliverableRowSchema).readonly().optional(),
+    pendingVerificationItems: z.array(z.string().min(1)).readonly()
+  })
+  .strict();
+
 const FoundationSchema = z
   .object({
     productName: z.string().min(1),
@@ -78,6 +124,29 @@ for (const proj of parsed.verifiedProjects) {
   }
 }
 
+const parsedDrafts = z.array(DraftCaseStudySchema).readonly().parse(DRAFT_PROJECT_CASE_STUDIES);
+for (const draft of parsedDrafts) {
+  const draftUrls: (string | null | undefined)[] = [
+    draft.repositoryUrl,
+    draft.demoUrl,
+    draft.evidenceAndScreenshots.repositoryUrl,
+    draft.evidenceAndScreenshots.workingDemoUrl,
+    ...(draft.evidenceAndScreenshots.externalLinks?.map((item) => item.url) ?? [])
+  ];
+  for (const maybeUrl of draftUrls) {
+    if (maybeUrl !== null && maybeUrl !== undefined && sanitizeExternalUrl(maybeUrl) === null) {
+      throw new Error(`Invalid external URL on draft case study ${draft.slug}`);
+    }
+  }
+}
+
+if (
+  EDITABLE_OWNER_CONTENT.skills.frontendTechnologies.pendingConfirmationNotes.trim().length === 0 ||
+  EDITABLE_OWNER_CONTENT.professionalHeadline.value.trim().length === 0
+) {
+  throw new Error('Editable owner content schema must define headline and pending confirmation notes');
+}
+
 for (const externalUrl of [
   `mailto:${OWNER_CONTACTS.email}`,
   OWNER_CONTACTS.githubUrl,
@@ -91,4 +160,6 @@ for (const externalUrl of [
   }
 }
 
-console.log(`validate-content: OK (${String(parsed.verifiedProjects.length)} verified projects)`);
+console.log(
+  `validate-content: OK (${String(parsed.verifiedProjects.length)} verified projects, ${String(parsedDrafts.length)} draft case studies)`
+);

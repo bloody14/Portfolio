@@ -14,6 +14,8 @@ import { RagStudioApp } from '../src/apps/labs/RagStudioApp.tsx';
 import { useTerminalStore } from '../src/apps/terminal/useTerminalStore.ts';
 import { renderRoute } from '../src/entry-server.tsx';
 import { PORTFOLIO_FOUNDATION } from '../src/data/verified/shell.ts';
+import { DRAFT_PROJECT_CASE_STUDIES } from '../src/data/verified/candidateCaseStudies.ts';
+import { EDITABLE_OWNER_CONTENT } from '../src/data/verified/ownerContent.ts';
 import { TECHNICAL_EXPERTISE_GROUPS } from '../src/data/verified/expertise.ts';
 import { ContactModal } from '../src/os/components/ContactModal.tsx';
 import { BackendStudioApp } from '../src/apps/labs/BackendStudioApp.tsx';
@@ -180,10 +182,26 @@ describe('Task 01.4 — Workspace Personalization, Welcome Banner & SSR Routes',
   });
 });
 
-describe('Kundan Kumar Portfolio Identity, Expertise (A-I), NexRoute QPSO & AssetFlow AI', () => {
-  it('enforces strict verified project scope (NexRoute QPSO & AssetFlow AI only) and zero MongoDB', () => {
-    const slugs = PORTFOLIO_FOUNDATION.verifiedProjects.map((item) => item.slug);
-    expect(slugs).toEqual(['nexroute-qpso', 'assetflow-ai']);
+describe('Task 01.7 Content Integrity — Verified Gate ([]), 13-Field Case Studies & Owner Structure', () => {
+  it('maintains verifiedProjects: [] until evidence sign-off while staging AssetFlow AI & SIH Next Route cleanly', () => {
+    expect(PORTFOLIO_FOUNDATION.verifiedProjects).toEqual([]);
+    expect(DRAFT_PROJECT_CASE_STUDIES.map((item) => [item.slug, item.currentDevelopmentStatus])).toEqual([
+      ['assetflow-ai', 'in_progress'],
+      ['sih-next-route', 'prototype']
+    ]);
+
+    expect(Object.keys(EDITABLE_OWNER_CONTENT.skills)).toEqual([
+      'aiMlSkills',
+      'backendEngineeringSkills',
+      'databases',
+      'devopsAndCloud',
+      'frontendTechnologies',
+      'coreComputerScience'
+    ]);
+    expect(EDITABLE_OWNER_CONTENT.skills.frontendTechnologies.pendingConfirmationNotes).toMatch(
+      /NOT claimed merely because/i
+    );
+
     const allLabels = TECHNICAL_EXPERTISE_GROUPS.flatMap((group) =>
       group.subgroups.flatMap((sub) => sub.items.map((skill) => skill.label))
     );
@@ -200,6 +218,7 @@ describe('Kundan Kumar Portfolio Identity, Expertise (A-I), NexRoute QPSO & Asse
 
     fireEvent.click(screen.getByRole('button', { name: /About & Focus/i }));
     expect(screen.getByText(/NIMS University, Jaipur, graduating in 2027/i)).toBeTruthy();
+    expect(screen.getByText(/Portfolio React\/Tailwind UI ≠ Claimed Owner Skill/i)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /Expertise \(A–I\)/i }));
     expect(screen.getByText(/Artificial Neural Networks \(ANN\)/i)).toBeTruthy();
@@ -207,22 +226,35 @@ describe('Kundan Kumar Portfolio Identity, Expertise (A-I), NexRoute QPSO & Asse
     expect(screen.getByText(/Reverse Proxy & TLS Basics/i)).toBeTruthy();
   });
 
-  it('renders NexRoute QPSO Deliverables & AssetFlow AI without broken repository button', () => {
+  it('distinguishes Verified (0), In Progress (AssetFlow AI), Prototype (SIH Next Route), and Planned cards safely', () => {
     render(<ProjectsApp />);
+    expect(screen.getByRole('button', { name: 'Verified (0)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'In Progress (1)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Prototype (1)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Planned (0)' })).toBeTruthy();
+
+    // Active AssetFlow AI card shows Demo URL, screenshot, Pending Repository label, and Pending evaluation
+    expect(screen.getByRole('link', { name: /Live Demo/i })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Source Repository/i })).toBeNull();
+    expect(screen.getByText(/Repository URL: Pending Verification/i)).toBeTruthy();
+    expect(screen.getByRole('img', { name: /AssetFlow AI interface screenshot/i })).toBeTruthy();
+
+    // Switch to SIH Next Route (Prototype)
+    fireEvent.click(screen.getByRole('button', { name: /SIH Next Route/i }));
     expect(screen.getByText(/Delivery Table \(Expected Deliverables\)/i)).toBeTruthy();
     expect(screen.getByRole('link', { name: /Source Repository/i })).toBeTruthy();
     expect(screen.getByRole('link', { name: /SIH_Research_Evidence/i })).toBeTruthy();
+    expect(screen.getByText(/Live Demo: Prototype Only \(Not Deployed\)/i)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: /AssetFlow AI/i }));
-    expect(screen.getByRole('link', { name: /Live Deployment/i })).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /Source Repository/i })).toBeNull();
-    expect(screen.getByRole('img', { name: /AssetFlow AI interface screenshot/i })).toBeTruthy();
+    // Switch to Verified (0) filter -> explicit gate empty state
+    fireEvent.click(screen.getByRole('button', { name: 'Verified (0)' }));
+    expect(screen.getByText(/Verified Case Studies Awaiting Owner Sign-Off \(0 promoted\)/i)).toBeTruthy();
   });
 
-  it('renders SIH 2026 Team NEXROUTE, configurable ICIH card, verified Contacts, hidden Resume PDF, and DevOps Studio tab', () => {
+  it('renders SIH provisional recognition, configurable ICIH card, verified Contacts, hidden Resume PDF, and DevOps Studio tab', () => {
     render(<ResumeApp />);
     expect(screen.getByText(/Team NEXROUTE/i)).toBeTruthy();
-    expect(screen.getByText(/Second Place in the internal round and national nomination/i)).toBeTruthy();
+    expect(screen.getByText(/NOT be represented as a national-level winner or finalist/i)).toBeTruthy();
     expect(screen.getByRole('link', { name: /View Certificate/i })).toBeTruthy();
     expect(screen.queryByRole('link', { name: /Download Resume PDF/i })).toBeNull();
 

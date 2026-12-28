@@ -58,7 +58,7 @@ export function ResumeApp() {
 
       <section aria-label="Achievements" className="space-y-2.5">
         <h3 className="font-mono text-xs font-bold uppercase tracking-wide text-[var(--color-teal-primary)]">
-          Verified Engineering Achievements
+          Reported Hackathon Recognition (Official Evidence Pending)
         </h3>
         {OWNER_ACHIEVEMENTS.map((ach) => (
           <article

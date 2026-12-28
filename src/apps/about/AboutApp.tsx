@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { EDITABLE_OWNER_CONTENT } from '../../data/verified/ownerContent.ts';
+import { DRAFT_PROJECT_CASE_STUDIES } from '../../data/verified/candidateCaseStudies.ts';
 import { OWNER_CONTACTS, OWNER_IDENTITY, PORTFOLIO_FOUNDATION } from '../../data/verified/shell.ts';
 import { TECHNICAL_EXPERTISE_GROUPS, type SkillMaturityLevel } from '../../data/verified/expertise.ts';
 import { OWNER_PROFILE_CONFIG } from '../../data/verified/profile.ts';
@@ -96,7 +98,10 @@ export function AboutApp({ onOpenApp, onOpenContact }: AboutAppProps) {
             className="flex items-center gap-2 rounded-[5px] px-2.5 py-1.5 text-left font-sans text-sm font-semibold text-[var(--color-ink-primary)] hover:bg-[var(--color-surface-paper)]/70"
           >
             <AppGlyphIcon appId="projects" className="h-4 w-4 shrink-0" />
-            <span>Projects ({PORTFOLIO_FOUNDATION.verifiedProjects.length})</span>
+            <span>
+              Projects ({PORTFOLIO_FOUNDATION.verifiedProjects.length} Verified · {DRAFT_PROJECT_CASE_STUDIES.length}{' '}
+              Drafts)
+            </span>
           </button>
 
           <button
@@ -280,6 +285,43 @@ export function AboutApp({ onOpenApp, onOpenContact }: AboutAppProps) {
                 <p key={paragraph}>{paragraph}</p>
               ))}
             </div>
+
+            <section
+              aria-label="Editable Owner Skills & Content Readiness"
+              className="space-y-2.5 rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-3.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-mono text-xs font-bold uppercase tracking-wide text-[var(--color-teal-primary)]">
+                  Skills &amp; Profile Verification Status
+                </h3>
+                <span className="font-mono text-xs text-[var(--color-ink-secondary)]">
+                  Portfolio React/Tailwind UI ≠ Claimed Owner Skill
+                </span>
+              </div>
+              <div className="grid gap-2 text-xs sm:grid-cols-2">
+                {[
+                  EDITABLE_OWNER_CONTENT.skills.aiMlSkills,
+                  EDITABLE_OWNER_CONTENT.skills.backendEngineeringSkills,
+                  EDITABLE_OWNER_CONTENT.skills.databases,
+                  EDITABLE_OWNER_CONTENT.skills.devopsAndCloud,
+                  EDITABLE_OWNER_CONTENT.skills.frontendTechnologies,
+                  EDITABLE_OWNER_CONTENT.skills.coreComputerScience
+                ].map((bucket) => (
+                  <div
+                    key={bucket.label}
+                    className="rounded-[4px] border border-[var(--color-border-subtle)] bg-[var(--color-surface-beige)]/65 p-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-mono font-bold text-[var(--color-ink-primary)]">{bucket.label}</span>
+                      <span className="rounded-[4px] border border-[var(--color-border-subtle)] bg-[var(--color-ochre-tint)] px-1.5 py-0.5 font-mono text-[10px] font-semibold">
+                        Pending Proof
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[var(--color-ink-secondary)]">{bucket.pendingConfirmationNotes}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
           </div>
         ) : null}
 
