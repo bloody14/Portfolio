@@ -2,6 +2,7 @@ export interface ModelArchPreset {
   readonly id: string;
   readonly name: string;
   readonly totalParamsB: number;
+  readonly unquantizedHeadParamsB: number;
   readonly layers: number;
   readonly kvHeads: number;
   readonly headDim: number;
@@ -13,15 +14,17 @@ export const MODEL_PRESETS: readonly ModelArchPreset[] = [
     id: 'llama-3.1-8b',
     name: 'Llama-3.1-8B (GQA)',
     totalParamsB: 8.03,
+    unquantizedHeadParamsB: 1.05,
     layers: 32,
     kvHeads: 8,
     headDim: 128,
-    architectureNote: 'Grouped-Query Attention (32 Q heads sharing 8 KV heads).'
+    architectureNote: 'Grouped-Query Attention (32 Q heads sharing 8 KV heads; 128K vocab untied embed/head).'
   },
   {
     id: 'qwen-2.5-7b',
     name: 'Qwen2.5-7B (GQA)',
     totalParamsB: 7.61,
+    unquantizedHeadParamsB: 1.09,
     layers: 28,
     kvHeads: 4,
     headDim: 128,
@@ -31,6 +34,7 @@ export const MODEL_PRESETS: readonly ModelArchPreset[] = [
     id: 'gemma-2-9b',
     name: 'Gemma-2-9B (Wide Head Dim)',
     totalParamsB: 9.24,
+    unquantizedHeadParamsB: 0.92,
     layers: 42,
     kvHeads: 8,
     headDim: 256,
@@ -40,6 +44,7 @@ export const MODEL_PRESETS: readonly ModelArchPreset[] = [
     id: 'llama-3.3-70b',
     name: 'Llama-3.3-70B (GQA)',
     totalParamsB: 70.6,
+    unquantizedHeadParamsB: 2.1,
     layers: 80,
     kvHeads: 8,
     headDim: 128,
@@ -61,6 +66,8 @@ export const WEIGHT_FORMAT_OPTIONS = WEIGHT_BPW;
 
 export interface VramEstimateInput {
   readonly totalParamsB: number;
+  readonly unquantizedHeadParamsB?: number;
+  readonly keepHeadFp16?: boolean;
   readonly layers: number;
   readonly kvHeads: number;
   readonly headDim: number;
@@ -82,6 +89,11 @@ const GIB = 1024 ** 3;
 
 export function estimateLlmVram(input: VramEstimateInput): VramEstimateResult {
   const safeParams = Math.max(0.5, Math.min(400, input.totalParamsB)) * 1e9;
+  const safeUnquantizedHead =
+    input.keepHeadFp16 === true
+      ? Math.min(safeParams * 0.4, Math.max(0, (input.unquantizedHeadParamsB ?? 0) * 1e9))
+      : 0;
+  const safeQuantParams = safeParams - safeUnquantizedHead;
   const safeLayers = Math.max(1, Math.min(160, Math.round(input.layers)));
   const safeKvHeads = Math.max(1, Math.min(128, Math.round(input.kvHeads)));
   const safeHeadDim = Math.max(32, Math.min(512, Math.round(input.headDim)));
@@ -92,7 +104,7 @@ export function estimateLlmVram(input: VramEstimateInput): VramEstimateResult {
   const kvBits = input.kvFormat === 'fp8' ? 8 : 16;
 
   // Exact Formulas per FEATURE_SPECIFICATION Section 4.5
-  const weightBytes = safeParams * (weightBpw / 8);
+  const weightBytes = safeQuantParams * (weightBpw / 8) + safeUnquantizedHead * (16 / 8);
   const kvBytes =
     2 * safeLayers * safeKvHeads * safeHeadDim * safeBatch * safeSeq * (kvBits / 8);
 

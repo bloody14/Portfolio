@@ -162,7 +162,7 @@ export function BackendStudioApp({ onOpenApp }: BackendStudioAppProps) {
                       : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-beige)]'
                   }`}
                 >
-                  POST /admin/verify
+                  POST /api/v1/projects/verify
                 </button>
               </div>
             </div>
@@ -245,36 +245,40 @@ export function BackendStudioApp({ onOpenApp }: BackendStudioAppProps) {
             <div className="flex flex-wrap gap-1.5">
               <button
                 type="button"
+                disabled={queueStage === 'queued' || queueStage === 'processing' || queueStage === 'retry_backoff'}
                 onClick={() => {
                   setQueueStage('queued');
                   setRetryCount(0);
                 }}
-                className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-teal-tint)] px-2.5 py-1 font-mono text-xs font-bold"
+                className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-teal-tint)] px-2.5 py-1 font-mono text-xs font-bold disabled:opacity-45"
               >
                 1. Enqueue Job
               </button>
               <button
                 type="button"
+                disabled={queueStage !== 'queued' && queueStage !== 'retry_backoff'}
                 onClick={() => setQueueStage('processing')}
-                className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-2.5 py-1 font-mono text-xs font-semibold"
+                className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-2.5 py-1 font-mono text-xs font-semibold disabled:opacity-45"
               >
                 2. Worker Pick Up
               </button>
               <button
                 type="button"
+                disabled={queueStage !== 'processing'}
                 onClick={() => {
                   const nextRetry = retryCount + 1;
                   setRetryCount(nextRetry);
                   setQueueStage(nextRetry >= 3 ? 'dlq' : 'retry_backoff');
                 }}
-                className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-ochre-tint)] px-2.5 py-1 font-mono text-xs font-semibold"
+                className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-ochre-tint)] px-2.5 py-1 font-mono text-xs font-semibold disabled:opacity-45"
               >
                 3. Simulate Failure ({retryCount}/3)
               </button>
               <button
                 type="button"
+                disabled={queueStage !== 'processing'}
                 onClick={() => setQueueStage('completed')}
-                className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-sage-tint)] px-2.5 py-1 font-mono text-xs font-semibold"
+                className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-sage-tint)] px-2.5 py-1 font-mono text-xs font-semibold disabled:opacity-45"
               >
                 Complete Job
               </button>

@@ -4,6 +4,6 @@ export const PORTFOLIO_FOUNDATION: PortfolioFoundationConfig = {
   productName: 'Personal Developer OS',
   tagline: 'Build. Explore. Innovate.',
   roleFocus: 'AI Engineer with Backend & Software Development Foundations',
-  canonicalOriginNotice: 'Phase 1 Application Foundation — Awaiting Owner-Verified Profile, Projects & Resume PDF',
+  canonicalOriginNotice: 'Desktop OS & Technical Studios Complete — Awaiting Owner-Verified Bio, Projects, Resume PDF & SIH Proof',
   verifiedProjects: []
 };

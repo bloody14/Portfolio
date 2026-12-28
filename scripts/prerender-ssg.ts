@@ -29,8 +29,7 @@ const ROUTES: readonly RouteMeta[] = [
     route: '/projects',
     outFile: 'projects/index.html',
     title: 'Project Studio — Personal Developer OS',
-    description: 'Verified software and AI engineering case studies.',
-    lazySuffix: 'src/apps/projects/ProjectsApp.tsx'
+    description: 'Verified software and AI engineering case studies.'
   },
   {
     route: '/resume',
@@ -43,8 +42,42 @@ const ROUTES: readonly RouteMeta[] = [
     route: '/terminal',
     outFile: 'terminal/index.html',
     title: 'Developer Terminal — Personal Developer OS',
-    description: 'Simulated allowlisted developer terminal interface.',
-    lazySuffix: 'src/apps/terminal/TerminalApp.tsx'
+    description: 'Simulated allowlisted developer terminal interface.'
+  },
+  {
+    route: '/labs/backend',
+    outFile: 'labs/backend/index.html',
+    title: 'Backend & System Design Studio — Personal Developer OS',
+    description: 'Interactive API lifecycle, RBAC, Redis cache, queue, and rate-limiter explorations.',
+    lazySuffix: 'src/apps/labs/BackendStudioApp.tsx'
+  },
+  {
+    route: '/labs/rag',
+    outFile: 'labs/rag/index.html',
+    title: 'RAG Studio — Personal Developer OS',
+    description: 'Deterministic client-side chunking, hybrid BM25/vector RRF retrieval, and grounding explorer.',
+    lazySuffix: 'src/apps/labs/RagStudioApp.tsx'
+  },
+  {
+    route: '/labs/agents-mcp',
+    outFile: 'labs/agents-mcp/index.html',
+    title: 'Agent Lab — Personal Developer OS',
+    description: 'Interactive 7-stage agentic workflow explorer and Zod strict schema boundary sandbox.',
+    lazySuffix: 'src/apps/labs/AgentLabApp.tsx'
+  },
+  {
+    route: '/labs/llm',
+    outFile: 'labs/llm/index.html',
+    title: 'LLM & Model Lab — Personal Developer OS',
+    description: 'Tokenization, causal self-attention, quantization, and GQA VRAM estimation workbench.',
+    lazySuffix: 'src/apps/labs/LlmStudioApp.tsx'
+  },
+  {
+    route: '/personal',
+    outFile: 'personal/index.html',
+    title: 'Personal Corner — Personal Developer OS',
+    description: 'Personal interests, playlist links, gallery, and offline Snake & Memory Match games.',
+    lazySuffix: 'src/apps/personal/PersonalApp.tsx'
   },
   {
     route: '/404',

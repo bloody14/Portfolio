@@ -1,0 +1,30 @@
+import { useState } from 'react';
+import { DottedPortraitPlaceholder } from '../icons/OsIcons.tsx';
+
+export interface OwnerPortraitFrameProps {
+  readonly src: string | null;
+  readonly alt: string;
+  readonly sizeClass?: string;
+}
+
+export function OwnerPortraitFrame({
+  src,
+  alt,
+  sizeClass = 'h-24 w-24'
+}: OwnerPortraitFrameProps) {
+  const [hasError, setHasError] = useState(false);
+
+  if (src === null || hasError) {
+    return <DottedPortraitPlaceholder className={sizeClass} />;
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      decoding="async"
+      onError={() => setHasError(true)}
+      className={`${sizeClass} rounded-[8px] border border-[var(--color-border-strong)] bg-[#1D2A35] object-cover object-top`}
+    />
+  );
+}

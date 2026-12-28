@@ -22,12 +22,13 @@ const TOKEN_BADGE_COLORS = [
 ] as const;
 
 const ATTENTION_SAMPLE_SENTENCE = ['The', 'fast', 'API', 'reads', 'cached', 'keys'] as const;
+// Pre-masked causal self-attention rows: j > i is -inf before softmax so each unmasked row sums to 1.00
 const ATTENTION_WEIGHTS: Readonly<Record<number, readonly number[]>> = {
-  0: [0.62, 0.14, 0.12, 0.04, 0.04, 0.04],
-  1: [0.18, 0.56, 0.16, 0.04, 0.03, 0.03],
-  2: [0.08, 0.34, 0.50, 0.03, 0.03, 0.02],
-  3: [0.04, 0.10, 0.58, 0.22, 0.04, 0.02],
-  4: [0.03, 0.12, 0.28, 0.32, 0.21, 0.04],
+  0: [1.0, 0, 0, 0, 0, 0],
+  1: [0.35, 0.65, 0, 0, 0, 0],
+  2: [0.09, 0.37, 0.54, 0, 0, 0],
+  3: [0.04, 0.11, 0.62, 0.23, 0, 0],
+  4: [0.03, 0.12, 0.29, 0.34, 0.22, 0],
   5: [0.03, 0.05, 0.24, 0.14, 0.44, 0.10]
 };
 
@@ -41,6 +42,7 @@ export function LlmStudioApp({ onOpenApp }: LlmStudioAppProps) {
   const [presetId, setPresetId] = useState<string>(MODEL_PRESETS[0]!.id);
   const [weightFormat, setWeightFormat] = useState<WeightQuantFormat>('fp8');
   const [kvFormat, setKvFormat] = useState<KvPrecisionFormat>('fp16');
+  const [keepHeadFp16, setKeepHeadFp16] = useState<boolean>(true);
   const [batchSize, setBatchSize] = useState<number>(1);
   const [seqLength, setSeqLength] = useState<number>(8192);
 
@@ -51,6 +53,8 @@ export function LlmStudioApp({ onOpenApp }: LlmStudioAppProps) {
     () =>
       estimateLlmVram({
         totalParamsB: preset.totalParamsB,
+        unquantizedHeadParamsB: preset.unquantizedHeadParamsB,
+        keepHeadFp16,
         layers: preset.layers,
         kvHeads: preset.kvHeads,
         headDim: preset.headDim,
@@ -59,7 +63,7 @@ export function LlmStudioApp({ onOpenApp }: LlmStudioAppProps) {
         weightFormat,
         kvFormat
       }),
-    [preset, batchSize, seqLength, weightFormat, kvFormat]
+    [preset, keepHeadFp16, batchSize, seqLength, weightFormat, kvFormat]
   );
 
   const attentionRow = ATTENTION_WEIGHTS[focusedTokenIdx] ?? ATTENTION_WEIGHTS[4]!;
@@ -255,6 +259,15 @@ export function LlmStudioApp({ onOpenApp }: LlmStudioAppProps) {
           </label>
         </div>
 
+        <label className="flex items-center gap-2 font-mono text-xs font-semibold text-[var(--color-ink-primary)]">
+          <input
+            type="checkbox"
+            checked={keepHeadFp16}
+            onChange={(e) => setKeepHeadFp16(e.target.checked)}
+          />
+          Keep untied embed_tokens &amp; lm_head in FP16 (~{preset.unquantizedHeadParamsB}B unquantized params; INT4 g128 assumes symmetric scaling)
+        </label>
+
         <div className="grid gap-2 sm:grid-cols-4">
           <div className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)]/75 p-2.5">
             <span className="block font-mono text-[10px] font-bold uppercase text-[var(--color-teal-primary)]">
@@ -290,13 +303,12 @@ export function LlmStudioApp({ onOpenApp }: LlmStudioAppProps) {
           </div>
         </div>
 
-        {mode === 'technical' ? (
-          <p className="font-mono text-[11px] leading-snug text-[var(--color-ink-secondary)]">
-            Prefill computes prompt KV tensors in parallel (compute-bound, affects TTFT); Decode generates 1 token/step
-            streaming all weights + KV cache from HBM (memory-bandwidth-bound, affects TPOT). Reserve assumes 0.50 GiB
-            CUDA context + prefill activation workspace + 5% slack.
-          </p>
-        ) : null}
+        <p className="font-mono text-[11px] leading-snug text-[var(--color-ink-secondary)]">
+          Reserve formula: 0.50 GiB CUDA context + min(2.5, (S/4096)×B×0.18) GiB prefill workspace + 5% allocator slack.
+          {mode === 'technical'
+            ? ' Prefill computes prompt KV tensors in parallel (compute-bound, affects TTFT); Decode streams all weights + KV cache from HBM (bandwidth-bound, affects TPOT).'
+            : ' Prefill reads your prompt at once; Decode streams generated words one at a time.'}
+        </p>
       </section>
     </StudioChrome>
   );

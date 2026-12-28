@@ -77,7 +77,7 @@ export const AGENT_SCENARIOS: readonly AgentScenario[] = [
         exploreTitle: 'Splits big request into two small sub-tasks',
         exploreSummary: 'Task A fetches project status; Task B calculates exact memory numbers from model specs.',
         technicalDetail: 'DAG nodes [T1: list_verified_projects(), T2: estimate_vram(model, quant, seq_len)] marked independent.',
-        artifactPayload: 'Subtasks:\n- T1: list_verified_projects({ stage: "all" })\n- T2: estimate_vram({ preset: "llama3-8b", quant: "fp8", seq: 8192 })'
+        artifactPayload: 'Subtasks:\n- T1: list_verified_projects({ stage: "all" })\n- T2: estimate_vram({ preset: "llama-3.1-8b", weightBits: 8, seqLen: 8192 })'
       },
       {
         id: 'selection',
@@ -91,15 +91,15 @@ export const AGENT_SCENARIOS: readonly AgentScenario[] = [
         id: 'execution',
         label: '5. Tool Execution',
         exploreTitle: 'Runtime safely runs simulated local tools',
-        exploreSummary: 'Deterministic local functions return project count (0 verified) and memory math (~8.5 GB weights).',
+        exploreSummary: 'Deterministic local functions return project count (0 verified) and memory math (7.48 GiB FP8 weights).',
         technicalDetail: 'Executed deterministically inside isolated runtime timeout (<10ms); zero external network or shell calls.',
-        artifactPayload: '{"t1":{"verifiedCount":0},"t2":{"weightsGiB":8.03,"kvCacheGiB":1.00}}'
+        artifactPayload: '{"t1":{"verifiedCount":0},"t2":{"weightsGiB":7.48,"kvCacheGiB":1.00}}'
       },
       {
         id: 'observation',
         label: '6. Observation & Feedback',
         exploreTitle: 'Agent inspects results & checks honesty rules',
-        exploreSummary: 'Verifies no project was fabricated and confirms the 9.0 GiB estimate fits a 16 GB GPU.',
+        exploreSummary: 'Verifies no project was fabricated and confirms the 8.48 GiB weights+KV estimate fits a 16 GB GPU.',
         technicalDetail: 'Tool response wrapped as untrusted data; termination check confirms goal satisfied in 2/6 steps.',
         artifactPayload: '{"status":"complete","loopCount":2,"policyCheck":"no_unverified_claims_passed"}'
       },
@@ -109,7 +109,7 @@ export const AGENT_SCENARIOS: readonly AgentScenario[] = [
         exploreTitle: 'Clean answer presented to visitor',
         exploreSummary: 'Explains both findings clearly with honest provenance and zero guessed numbers.',
         technicalDetail: 'Outputs cited summary referencing only verified tool observations and simulation disclosure.',
-        artifactPayload: 'Verified projects: 0 loaded (pending ClaimEvidence). Estimated Llama-3.1-8B FP8 weights + 8K KV: ~9.03 GiB (plus runtime reserves).'
+        artifactPayload: 'Verified projects: 0 loaded (pending ClaimEvidence). Estimated Llama-3.1-8B FP8 weights + 8K KV: 8.48 GiB (~9.43 GiB total with runtime reserves).'
       }
     ]
   },
@@ -181,10 +181,12 @@ export const AGENT_SCENARIOS: readonly AgentScenario[] = [
 const ALLOWLISTED_SEARCH_SCHEMA = z
   .object({
     tool: z.literal('search_verified_projects'),
-    query: z.string().min(1).max(80),
+    query: z.string().trim().min(1).max(80),
     limit: z.number().int().min(1).max(10)
   })
   .strict();
+
+const FORBIDDEN_PROTO_RE = /"(__proto__|constructor|prototype)"\s*:/;
 
 export interface ToolBoundaryCheckResult {
   readonly ok: boolean;
@@ -199,6 +201,13 @@ export const SAMPLE_TOOL_PAYLOADS: Readonly<Record<'valid' | 'extra_key' | 'unau
 };
 
 export function validateAgentToolPayload(rawJson: string): ToolBoundaryCheckResult {
+  if (FORBIDDEN_PROTO_RE.test(rawJson)) {
+    return {
+      ok: false,
+      summary: 'Blocked by safeJsonParse: prototype-pollution key (__proto__/constructor/prototype) rejected.'
+    };
+  }
+
   let parsed: unknown;
   try {
     parsed = safeJsonParse(rawJson, 2000, 10);

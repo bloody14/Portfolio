@@ -455,9 +455,11 @@ function createWindowStateCreator(initialAppId: AppId = 'about', initialProjectS
         if (win === undefined) {
           continue;
         }
-        if (win.mode === 'maximized') {
+        if (win.mode === 'maximized' || (width < 1024 && !win.isMinimized)) {
           reclamped[win.id] = {
             ...win,
+            mode: 'maximized',
+            restoreBounds: win.restoreBounds ?? win.bounds,
             bounds: buildMaximizedBounds(nextWorkspace)
           };
           continue;

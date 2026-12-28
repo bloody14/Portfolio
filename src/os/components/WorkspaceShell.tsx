@@ -17,8 +17,9 @@ import { WindowFrame } from './WindowFrame.tsx';
 import { QuickLauncher } from './QuickLauncher.tsx';
 import { ContactModal } from './ContactModal.tsx';
 import { SettingsModal } from './SettingsModal.tsx';
-import { AppGlyphIcon, ContactMailIcon, DottedPortraitPlaceholder } from '../../components/icons/OsIcons.tsx';
-import { resolveAppFromRoute } from '../../lib/urlSafety.ts';
+import { AppGlyphIcon, ContactMailIcon } from '../../components/icons/OsIcons.tsx';
+import { OwnerPortraitFrame } from '../../components/ui/OwnerPortraitFrame.tsx';
+import { normalizePathname, resolveAppFromRoute } from '../../lib/urlSafety.ts';
 import { PORTFOLIO_FOUNDATION } from '../../data/verified/shell.ts';
 import { OWNER_PROFILE_CONFIG } from '../../data/verified/profile.ts';
 import type { AppId } from '../../data/verified/types.ts';
@@ -99,6 +100,23 @@ export function WorkspaceShell({
     [loadAppComponent]
   );
 
+  const syncHistoryRoute = useCallback((routePath: string, replace = false) => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    try {
+      if (window.location.pathname !== routePath) {
+        if (replace) {
+          window.history.replaceState(null, '', routePath);
+        } else {
+          window.history.pushState(null, '', routePath);
+        }
+      }
+    } catch {
+      // Guard against browser History API throttling
+    }
+  }, []);
+
   const handleOpenApp = useCallback(
     (appId: AppId) => {
       const descriptor = APP_DESCRIPTORS.find((item) => item.id === appId);
@@ -107,14 +125,35 @@ export function WorkspaceShell({
       onSelectApp?.(appId);
       setAnnouncement(`${descriptor?.label ?? appId} window opened.`);
 
-      if (typeof window !== 'undefined' && descriptor !== undefined) {
-        if (window.location.pathname !== descriptor.routePath) {
-          window.history.pushState({ appId }, '', descriptor.routePath);
-        }
+      if (descriptor !== undefined) {
+        syncHistoryRoute(descriptor.routePath);
       }
     },
-    [ensureComponentLoaded, onSelectApp, openAppInStore]
+    [ensureComponentLoaded, onSelectApp, openAppInStore, syncHistoryRoute]
   );
+
+  const handleFocusApp = useCallback(
+    (appId: AppId) => {
+      const descriptor = APP_DESCRIPTORS.find((item) => item.id === appId);
+      focusAppInStore(appId);
+      if (descriptor !== undefined) {
+        syncHistoryRoute(descriptor.routePath, true);
+      }
+    },
+    [focusAppInStore, syncHistoryRoute]
+  );
+
+  const handleMobileHome = useCallback(() => {
+    minimizeAllInStore();
+    syncHistoryRoute('/', false);
+    setAnnouncement('Returned to Mobile Home screen.');
+  }, [minimizeAllInStore, syncHistoryRoute]);
+
+  const handleResetAllWindows = useCallback(() => {
+    resetWorkspace();
+    syncHistoryRoute('/', true);
+    setAnnouncement('Desktop layout reset.');
+  }, [resetWorkspace, syncHistoryRoute]);
 
   const handleDockClick = useCallback(
     (appId: AppId) => {
@@ -125,22 +164,33 @@ export function WorkspaceShell({
         return;
       }
       if (inst.isMinimized || currentActive !== appId) {
-        focusAppInStore(appId);
+        handleFocusApp(appId);
         setAnnouncement(`${APP_DESCRIPTORS.find((item) => item.id === appId)?.label ?? appId} focused.`);
         return;
       }
       minimizeAppInStore(appId);
       setAnnouncement(`${APP_DESCRIPTORS.find((item) => item.id === appId)?.label ?? appId} minimized.`);
     },
-    [focusAppInStore, handleOpenApp, minimizeAppInStore, store]
+    [handleFocusApp, handleOpenApp, minimizeAppInStore, store]
   );
 
   useEffect(() => {
     hydratePreferences();
     if (!mobileBootHandledRef.current) {
       mobileBootHandledRef.current = true;
-      if (typeof window !== 'undefined' && window.innerWidth < 768 && initialAppId === 'about') {
-        minimizeAllInStore();
+      if (typeof window !== 'undefined') {
+        const currentPath = normalizePathname(window.location.pathname);
+        const ssgPath = normalizePathname(ssgRoute);
+        const targetApp = resolveAppFromRoute(currentPath);
+        if (currentPath !== ssgPath && currentPath !== '/404' && targetApp !== initialAppId) {
+          const desc = APP_DESCRIPTORS.find((item) => item.id === targetApp);
+          void Promise.resolve().then(async () => {
+            await ensureComponentLoaded(targetApp);
+            openAppInStore(targetApp, desc?.windowTitle);
+          });
+        } else if (window.innerWidth < 768 && targetApp === 'about') {
+          minimizeAllInStore();
+        }
       }
     }
     const updateClock = () => {
@@ -150,7 +200,7 @@ export function WorkspaceShell({
     updateClock();
     const intervalId = window.setInterval(updateClock, 30000);
     return () => window.clearInterval(intervalId);
-  }, [hydratePreferences, initialAppId, minimizeAllInStore]);
+  }, [ensureComponentLoaded, hydratePreferences, initialAppId, minimizeAllInStore, openAppInStore, ssgRoute]);
 
   useEffect(() => {
     const el = desktopCanvasRef.current;
@@ -181,7 +231,12 @@ export function WorkspaceShell({
       }
     };
     const handlePopState = () => {
-      const resolved = resolveAppFromRoute(window.location.pathname);
+      const normalized = normalizePathname(window.location.pathname);
+      if (window.innerWidth < 768 && normalized === '/') {
+        minimizeAllInStore();
+        return;
+      }
+      const resolved = resolveAppFromRoute(normalized);
       openAppInStore(resolved, APP_DESCRIPTORS.find((item) => item.id === resolved)?.windowTitle);
       void ensureComponentLoaded(resolved);
     };
@@ -191,7 +246,7 @@ export function WorkspaceShell({
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('popstate', handlePopState);
     };
-  }, [closeQuickLauncher, ensureComponentLoaded, openAppInStore, openQuickLauncher, store]);
+  }, [closeQuickLauncher, ensureComponentLoaded, minimizeAllInStore, openAppInStore, openQuickLauncher, store]);
 
   const orderedWindows = Object.values(windows)
     .filter((win): win is WindowInstance => win !== undefined)
@@ -238,15 +293,12 @@ export function WorkspaceShell({
                 }}
                 onOpenSettings={openSettingsModal}
                 onOpenApp={handleOpenApp}
-                onFocusApp={focusAppInStore}
+                onFocusApp={handleFocusApp}
                 onMinimizeAll={() => {
                   minimizeAllInStore();
                   setAnnouncement('All windows minimized.');
                 }}
-                onResetWorkspace={() => {
-                  resetWorkspace();
-                  setAnnouncement('Desktop layout reset.');
-                }}
+                onResetWorkspace={handleResetAllWindows}
                 onReopenWelcome={reopenWelcome}
                 onOpenQuickLauncher={openQuickLauncher}
                 onOpenContact={openContactModal}
@@ -257,10 +309,7 @@ export function WorkspaceShell({
                   activeWindowId={activeWindowId}
                   onOpenApp={handleOpenApp}
                   onOpenQuickLauncher={openQuickLauncher}
-                  onResetWorkspace={() => {
-                    resetWorkspace();
-                    setAnnouncement('Desktop layout reset.');
-                  }}
+                  onResetWorkspace={handleResetAllWindows}
                 />
 
                 <main
@@ -278,15 +327,11 @@ export function WorkspaceShell({
                         <div className="rounded-[var(--radius-window)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)]/96 p-3.5 shadow-[var(--shadow-hard-sm)]">
                           <div className="flex items-center gap-3">
                             <div className="shrink-0 rounded-[8px] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] p-1">
-                              {OWNER_PROFILE_CONFIG.portraitSrc !== null ? (
-                                <img
-                                  src={OWNER_PROFILE_CONFIG.portraitSrc}
-                                  alt={OWNER_PROFILE_CONFIG.portraitAlt}
-                                  className="h-16 w-16 rounded-[6px] border border-[var(--color-border-strong)] bg-[#1D2A35] object-cover object-top"
-                                />
-                              ) : (
-                                <DottedPortraitPlaceholder className="h-16 w-16" />
-                              )}
+                              <OwnerPortraitFrame
+                                src={OWNER_PROFILE_CONFIG.portraitSrc}
+                                alt={OWNER_PROFILE_CONFIG.portraitAlt}
+                                sizeClass="h-16 w-16"
+                              />
                             </div>
                             <div className="min-w-0">
                               <span className="inline-block rounded-full border border-[var(--color-border-strong)] bg-[var(--color-teal-tint)] px-2 py-0.5 font-mono text-[10px] font-bold text-[var(--color-ink-primary)]">
@@ -401,15 +446,12 @@ export function WorkspaceShell({
                         isActive={isFocused}
                         workspaceWidth={workspace.width}
                         workspaceHeight={workspace.height}
-                        onFocus={() => focusAppInStore(win.id)}
+                        onFocus={() => handleFocusApp(win.id)}
                         onMinimize={() => {
                           minimizeAppInStore(win.id);
                           setAnnouncement(`${descriptor?.label ?? win.id} minimized.`);
                         }}
-                        onMobileHome={() => {
-                          minimizeAllInStore();
-                          setAnnouncement('Returned to Mobile Home screen.');
-                        }}
+                        onMobileHome={handleMobileHome}
                         onToggleMaximize={() => toggleMaximizeInStore(win.id)}
                         onClose={() => {
                           closeAppInStore(win.id);
@@ -497,11 +539,8 @@ export function WorkspaceShell({
                 onOpenContact={openContactModal}
                 onOpenQuickLauncher={openQuickLauncher}
                 onOpenSettings={openSettingsModal}
-                onResetWorkspace={() => {
-                  resetWorkspace();
-                  setAnnouncement('Desktop layout reset.');
-                }}
-                onShowMobileLauncher={() => minimizeAllInStore()}
+                onResetWorkspace={handleResetAllWindows}
+                onShowMobileLauncher={handleMobileHome}
               />
             </div>
 

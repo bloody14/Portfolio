@@ -46,13 +46,25 @@ export function RagStudioApp({ onOpenApp }: RagStudioAppProps) {
     [query, chunks, retrievalMode, rerankEnabled]
   );
 
-  const topThree = ranked.filter((r) => r.finalScore > 0).slice(0, 3);
+  const positiveRanked = ranked.filter((r) => r.finalScore > 0);
+  const topThree = positiveRanked.slice(0, 3);
   const matchedGolden = SAMPLE_RAG_QUERIES.find((item) => item.query === query);
   const firstHitIndex =
     matchedGolden !== undefined
-      ? topThree.findIndex((item) => item.chunk.docId === matchedGolden.expectedDocId)
+      ? positiveRanked.findIndex((item) => item.chunk.docId === matchedGolden.expectedDocId)
       : -1;
-  const reciprocalRank = firstHitIndex >= 0 ? 1 / (firstHitIndex + 1) : 0;
+  const queryReciprocalRank = firstHitIndex >= 0 ? 1 / (firstHitIndex + 1) : 0;
+
+  const goldenCorpusMrr = useMemo(() => {
+    const sum = SAMPLE_RAG_QUERIES.reduce((acc, item) => {
+      const results = runLocalRagRetrieval(item.query, chunks, retrievalMode, rerankEnabled).filter(
+        (r) => r.finalScore > 0
+      );
+      const rankIdx = results.findIndex((r) => r.chunk.docId === item.expectedDocId);
+      return acc + (rankIdx >= 0 ? 1 / (rankIdx + 1) : 0);
+    }, 0);
+    return sum / SAMPLE_RAG_QUERIES.length;
+  }, [chunks, retrievalMode, rerankEnabled]);
 
   return (
     <StudioChrome
@@ -176,16 +188,20 @@ export function RagStudioApp({ onOpenApp }: RagStudioAppProps) {
                   min={14}
                   max={44}
                   value={chunkWords}
-                  onChange={(e) => setChunkWords(Number(e.target.value))}
+                  onChange={(e) => {
+                    const nextSize = Number(e.target.value);
+                    setChunkWords(nextSize);
+                    setOverlapWords((prev) => Math.min(prev, Math.max(0, nextSize - 4)));
+                  }}
                 />
               </label>
               <label className="flex items-center gap-1.5">
-                <span>Overlap: {overlapWords}</span>
+                <span>Overlap: {Math.min(overlapWords, Math.max(0, chunkWords - 4))}</span>
                 <input
                   type="range"
                   min={0}
-                  max={12}
-                  value={overlapWords}
+                  max={Math.max(0, chunkWords - 4)}
+                  value={Math.min(overlapWords, Math.max(0, chunkWords - 4))}
                   onChange={(e) => setOverlapWords(Number(e.target.value))}
                 />
               </label>
@@ -199,9 +215,12 @@ export function RagStudioApp({ onOpenApp }: RagStudioAppProps) {
           <h3 className="font-mono text-xs font-bold uppercase text-[var(--color-teal-primary)]">
             Top Retrieved Chunks ({topThree.length} matched)
           </h3>
-          {mode === 'technical' && matchedGolden !== undefined ? (
+          {mode === 'technical' ? (
             <span className="font-mono text-[11px] font-bold text-[var(--color-sage-primary)]">
-              Golden Hit: {firstHitIndex >= 0 ? `#${firstHitIndex + 1}` : 'Miss'} | MRR: {reciprocalRank.toFixed(2)}
+              {matchedGolden !== undefined
+                ? `Query RR: ${queryReciprocalRank.toFixed(2)} (${firstHitIndex >= 0 ? `Rank #${firstHitIndex + 1}` : 'Miss'}) · `
+                : ''}
+              Golden Corpus MRR: {goldenCorpusMrr.toFixed(2)}
             </span>
           ) : null}
         </div>
@@ -224,7 +243,7 @@ export function RagStudioApp({ onOpenApp }: RagStudioAppProps) {
                   <span className="rounded-[4px] border border-[var(--color-border-subtle)] bg-[var(--color-surface-beige)] px-2 py-0.5 font-mono text-[11px] font-semibold">
                     {mode === 'explore'
                       ? `Matched words: ${res.matchedTerms.join(', ') || 'concept similarity'}`
-                      : `RRF ${res.rrfScore.toFixed(4)} | BM25 ${res.keywordScore.toFixed(2)} | Cos ${res.vectorScore.toFixed(2)}`}
+                      : `Final ${res.finalScore.toFixed(4)} (RRF ${res.rrfScore.toFixed(4)}) | BM25 ${res.keywordScore.toFixed(2)} | Cos ${res.vectorScore.toFixed(2)}`}
                   </span>
                 </div>
                 <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-ink-primary)]">{res.chunk.text}</p>

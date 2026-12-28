@@ -1,5 +1,5 @@
 import { describe, expect, it, afterEach } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { executeTerminalCommand, MAX_TERMINAL_INPUT_CHARS } from '../src/lib/terminalParser.ts';
 import { APP_DESCRIPTORS } from '../src/os/registry.ts';
 import { createWindowStore } from '../src/os/store/useWindowStore.ts';
@@ -153,5 +153,25 @@ describe('Task 01.4 — Workspace Personalization, Welcome Banner & SSR Routes',
     const personalHtml = renderRoute('/personal');
     expect(personalHtml).toContain('Personal Corner');
     expect(personalHtml).toContain('Hobbies — Placeholder');
+  });
+
+  it('syncs mismatched browser pathname to the target application post-mount', async () => {
+    window.history.replaceState(null, '', '/personal');
+    try {
+      render(
+        <WorkspaceShell
+          ssgRoute="/"
+          routeComponents={{
+            about: AboutApp,
+            personal: PersonalApp
+          }}
+        />
+      );
+      await waitFor(() => {
+        expect(screen.getByText(/Hobbies — Placeholder/i)).toBeTruthy();
+      });
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
   });
 });

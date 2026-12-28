@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   WALLPAPER_OPTIONS,
   type WallpaperTheme
 } from '../store/usePreferencesStore.ts';
+import { useModalA11y } from './useModalA11y.ts';
 
 export interface SettingsModalProps {
   readonly isOpen: boolean;
@@ -48,16 +49,9 @@ function SettingsDialog({
   onToggleReducedMotion
 }: Omit<SettingsModalProps, 'isOpen'>) {
   const [draftWallpaper, setDraftWallpaper] = useState<WallpaperTheme>(currentWallpaper);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
+  useModalA11y(true, dialogRef, onClose);
 
   const previewMeta = WALLPAPER_OPTIONS.find((item) => item.id === draftWallpaper) ?? WALLPAPER_OPTIONS[0];
 
@@ -71,6 +65,7 @@ function SettingsDialog({
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-modal-title"

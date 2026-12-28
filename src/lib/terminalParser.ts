@@ -101,7 +101,7 @@ function buildHelpResult(): TerminalCommandResult {
       { kind: 'info', text: '  ai               Generative AI, RAG & MCP focus overview' },
       { kind: 'info', text: '  resume           Inspect verified resume readiness status' },
       { kind: 'info', text: '  contact          Open Quick Contact dialog' },
-      { kind: 'info', text: '  open <app>       Launch window (about|projects|resume|backend|rag|llm)' },
+      { kind: 'info', text: '  open <app>       Launch window (about|projects|resume|terminal|backend|rag|agents|llm|personal)' },
       { kind: 'info', text: '  clear            Clear terminal output buffer' }
     ]
   };
@@ -192,10 +192,10 @@ const COMMAND_REGISTRY: ReadonlyMap<string, CommandHandler> = Object.freeze(
       () => ({
         effect: { type: 'none' },
         lines: [
-          { kind: 'accent', text: 'Backend Engineering Foundations (Release 2 Workspace Planned):' },
-          { kind: 'info', text: '  - Contract-first API design, Zod/Pydantic validation & RFC 7807 error envelopes' },
-          { kind: 'info', text: '  - Server-side authorization boundaries, Redis caching & DLQ worker retries' },
-          { kind: 'info', text: '  - Client-only Release 1 portfolio ships cleanly with zero fabricated API calls.' }
+          { kind: 'accent', text: 'Backend & System Design Studio (Interactive Client Visualizations Active):' },
+          { kind: 'info', text: '  - Contract-first API design, JWT/RBAC 401 vs 403 simulation & RFC 7807 errors' },
+          { kind: 'info', text: '  - Redis cache-aside, PostgreSQL B-tree indexing, DLQ retries & token-bucket limits' },
+          { kind: 'info', text: '  - Tip: run "open backend" to inspect interactive Explore & Technical views.' }
         ]
       })
     ],
@@ -204,10 +204,10 @@ const COMMAND_REGISTRY: ReadonlyMap<string, CommandHandler> = Object.freeze(
       () => ({
         effect: { type: 'none' },
         lines: [
-          { kind: 'accent', text: 'AI / LLM / RAG & MCP Engineering (Release 3 Labs Planned):' },
-          { kind: 'info', text: '  - RAG pipeline: chunking, hybrid BM25 + vector retrieval, reranking & IR metrics' },
-          { kind: 'info', text: '  - Agent & MCP boundaries: allowlisted tools, HITL confirmation & injection defense' },
-          { kind: 'info', text: '  - Note: No fake live LLM inference; labs label educational vs local calculations.' }
+          { kind: 'accent', text: 'AI / RAG / Agent & LLM Studios (Local Interactive Workspaces Active):' },
+          { kind: 'info', text: '  - RAG Studio: chunking, BM25 + concept-vector RRF retrieval & XML delimiters' },
+          { kind: 'info', text: '  - Agent Lab & LLM Lab: 7-stage trace, Zod .strict() sandbox & GQA VRAM math' },
+          { kind: 'info', text: '  - Tip: run "open rag", "open agents", or "open llm" to open directly.' }
         ]
       })
     ],
@@ -243,7 +243,7 @@ const COMMAND_REGISTRY: ReadonlyMap<string, CommandHandler> = Object.freeze(
             lines: [
               {
                 kind: 'error',
-                text: `Unknown app target "${targetRaw || '(empty)'}". Try: about, projects, resume, terminal, backend, rag, llm.`
+                text: `Unknown app target "${targetRaw || '(empty)'}". Try: about, projects, resume, terminal, backend, rag, agents, llm, personal.`
               }
             ]
           };

@@ -5,6 +5,7 @@ import {
   PERSONAL_CORNER_SLOTS
 } from '../../data/verified/profile.ts';
 import { ExternalLink } from '../../components/ui/ExternalLink.tsx';
+import { OwnerPortraitFrame } from '../../components/ui/OwnerPortraitFrame.tsx';
 import { SnakeGame } from './SnakeGame.tsx';
 import { MemoryMatchGame } from './MemoryMatchGame.tsx';
 
@@ -102,11 +103,11 @@ export function PersonalApp() {
                   key={item.id}
                   className="overflow-hidden rounded-[var(--radius-control)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-2.5 shadow-[var(--shadow-hard-sm)]"
                 >
-                  <div className="overflow-hidden rounded-[5px] border border-dashed border-[var(--color-border-strong)] bg-[#1D2A35]">
-                    <img
+                  <div className="overflow-hidden rounded-[5px] border border-dashed border-[var(--color-border-strong)] bg-[#1D2A35] flex items-center justify-center">
+                    <OwnerPortraitFrame
                       src={item.src}
                       alt={item.alt}
-                      className="aspect-square w-full object-cover object-top"
+                      sizeClass="aspect-square w-full"
                     />
                   </div>
                   <figcaption className="mt-2 space-y-0.5">

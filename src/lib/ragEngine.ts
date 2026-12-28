@@ -268,10 +268,28 @@ export function runLocalRagRetrieval(
     };
   });
 
-  const byKeyword = [...scored].sort((a, b) => b.keywordScore - a.keywordScore);
-  const byVector = [...scored].sort((a, b) => b.vectorScore - a.vectorScore);
-  const kwRankMap = new Map(byKeyword.map((item, idx) => [item.chunk.id, idx + 1]));
-  const vecRankMap = new Map(byVector.map((item, idx) => [item.chunk.id, idx + 1]));
+  // Tied competition ranking so equal scores receive identical RRF ranks independent of doc order
+  const buildTiedRankMap = (sortedScores: readonly { readonly id: string; readonly score: number }[]): Map<string, number> => {
+    const rankMap = new Map<string, number>();
+    let currentRank = 1;
+    for (let idx = 0; idx < sortedScores.length; idx++) {
+      const entry = sortedScores[idx]!;
+      if (idx > 0 && Math.abs(entry.score - sortedScores[idx - 1]!.score) > 1e-12) {
+        currentRank = idx + 1;
+      }
+      rankMap.set(entry.id, currentRank);
+    }
+    return rankMap;
+  };
+
+  const byKeyword = [...scored]
+    .map((item) => ({ id: item.chunk.id, score: item.keywordScore }))
+    .sort((a, b) => b.score - a.score);
+  const byVector = [...scored]
+    .map((item) => ({ id: item.chunk.id, score: item.vectorScore }))
+    .sort((a, b) => b.score - a.score);
+  const kwRankMap = buildTiedRankMap(byKeyword);
+  const vecRankMap = buildTiedRankMap(byVector);
 
   const RRF_K = 60;
   const fused: RankedChunkResult[] = scored.map((entry) => {
@@ -282,10 +300,16 @@ export function runLocalRagRetrieval(
 
     const rrfScore =
       mode === 'keyword' ? kwRrf : mode === 'vector' ? vecRrf : kwRrf + vecRrf;
-    const rerankBoost =
-      applyRerank && entry.matchedTerms.length >= 2 && entry.matchedConcepts.length >= 1
-        ? 0.008
-        : 0;
+
+    const qualifiesRerank =
+      rrfScore > 0 &&
+      (mode === 'keyword'
+        ? entry.matchedTerms.length >= 2
+        : mode === 'vector'
+          ? entry.matchedConcepts.length >= 2
+          : entry.matchedTerms.length >= 2 && entry.matchedConcepts.length >= 1);
+
+    const rerankBoost = applyRerank && qualifiesRerank ? 0.008 : 0;
     const finalScore = rrfScore + rerankBoost;
 
     return {
@@ -303,11 +327,15 @@ export function runLocalRagRetrieval(
   return fused.sort((a, b) => b.finalScore - a.finalScore);
 }
 
+function escapeXmlContent(raw: string): string {
+  return raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
 export function buildGroundedContextXml(topResults: readonly RankedChunkResult[]): string {
   return topResults
     .map(
       (res) =>
-        `<verified_source id="${res.chunk.id}" doc="${res.chunk.docTitle}">\n  ${res.chunk.text}\n</verified_source>`
+        `<verified_source id="${escapeXmlContent(res.chunk.id)}" doc="${escapeXmlContent(res.chunk.docTitle)}">\n  ${escapeXmlContent(res.chunk.text)}\n</verified_source>`
     )
     .join('\n');
 }

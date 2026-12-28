@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { APP_DESCRIPTORS } from '../registry.ts';
 import type { AppId } from '../../data/verified/types.ts';
 import { AppGlyphIcon, SearchGlyphIcon } from '../../components/icons/OsIcons.tsx';
+import { useModalA11y } from './useModalA11y.ts';
 
 export interface QuickLauncherProps {
   readonly isOpen: boolean;
@@ -27,21 +28,10 @@ function QuickLauncherDialog({
   readonly onOpenSettings?: (() => void) | undefined;
 }) {
   const [query, setQuery] = useState('');
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  useEffect(() => {
-    const focusId = window.setTimeout(() => inputRef.current?.focus(), 10);
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.clearTimeout(focusId);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [onClose]);
+  useModalA11y(true, dialogRef, onClose, inputRef);
 
   const normalizedQuery = query.trim().toLowerCase();
   const filtered = APP_DESCRIPTORS.filter((app) => {
@@ -66,6 +56,7 @@ function QuickLauncherDialog({
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="quick-launcher-title"

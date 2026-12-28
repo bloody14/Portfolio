@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { PORTFOLIO_FOUNDATION } from '../../data/verified/shell.ts';
+import { useModalA11y } from './useModalA11y.ts';
 
 export interface ContactModalProps {
   readonly isOpen: boolean;
@@ -7,24 +8,10 @@ export interface ContactModalProps {
 }
 
 export function ContactModal({ isOpen, onClose }: ContactModalProps) {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
 
-  useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-    const id = window.setTimeout(() => closeBtnRef.current?.focus(), 10);
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.clearTimeout(id);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isOpen, onClose]);
+  useModalA11y(isOpen, dialogRef, onClose, closeBtnRef);
 
   if (!isOpen) {
     return null;
@@ -40,6 +27,7 @@ export function ContactModal({ isOpen, onClose }: ContactModalProps) {
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="contact-modal-title"
@@ -65,8 +53,8 @@ export function ContactModal({ isOpen, onClose }: ContactModalProps) {
             {PORTFOLIO_FOUNDATION.roleFocus}
           </p>
           <div className="rounded-[var(--radius-control)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] p-3 text-sm text-[var(--color-ink-primary)]">
-            Direct email, GitHub, and LinkedIn endpoints will activate here once verified handles are provided by the owner in{' '}
-            <code className="font-mono text-xs font-semibold">src/data/verified/</code>.
+            Direct email, GitHub, and LinkedIn endpoints will activate here once verified handles are provided by the
+            owner in <code className="font-mono text-xs font-semibold">src/data/verified/</code>.
           </div>
           <p className="text-xs text-[var(--color-ink-secondary)]">
             Static Release 1 build preserves privacy: zero unverified URLs, third-party trackers, or form telemetry.
