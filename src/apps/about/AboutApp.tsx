@@ -65,18 +65,18 @@ export function AboutApp({ onOpenApp, onOpenContact }: AboutAppProps) {
         aria-label="Finder Sidebar"
         className="flex shrink-0 flex-col gap-3 border-b border-[var(--color-border-strong)] bg-[#EFE8D8]/75 p-3 sm:w-40 sm:border-r sm:border-b-0"
       >
-        <div className="flex flex-col items-center gap-1.5 rounded-[var(--radius-control)] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-2 text-center">
+        <div className="flex flex-col items-center gap-1.5 rounded-[var(--radius-control)] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-2 text-center shadow-[1px_1px_0px_#2B2723]">
           {OWNER_PROFILE_CONFIG.portraitSrc !== null ? (
             <img
               src={OWNER_PROFILE_CONFIG.portraitSrc}
               alt={OWNER_PROFILE_CONFIG.portraitAlt}
-              className="h-20 w-20 rounded-[8px] border border-dashed border-[var(--color-border-strong)] object-cover"
+              className="h-24 w-24 rounded-[8px] border border-[var(--color-border-strong)] bg-[#1D2A35] object-cover object-top"
             />
           ) : (
-            <DottedPortraitPlaceholder className="h-20 w-20" />
+            <DottedPortraitPlaceholder className="h-24 w-24" />
           )}
           <span className="font-mono text-[10px] font-semibold uppercase tracking-wide text-[var(--color-ink-secondary)]">
-            {OWNER_PROFILE_CONFIG.displayName ?? 'Owner Photo Slot'}
+            {OWNER_PROFILE_CONFIG.displayName ?? 'AI & Backend Eng.'}
           </span>
         </div>
 

@@ -282,10 +282,10 @@ export function WorkspaceShell({
                                 <img
                                   src={OWNER_PROFILE_CONFIG.portraitSrc}
                                   alt={OWNER_PROFILE_CONFIG.portraitAlt}
-                                  className="h-14 w-14 rounded-[6px] object-cover"
+                                  className="h-16 w-16 rounded-[6px] border border-[var(--color-border-strong)] bg-[#1D2A35] object-cover object-top"
                                 />
                               ) : (
-                                <DottedPortraitPlaceholder className="h-14 w-14" />
+                                <DottedPortraitPlaceholder className="h-16 w-16" />
                               )}
                             </div>
                             <div className="min-w-0">

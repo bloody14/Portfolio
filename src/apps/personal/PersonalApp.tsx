@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   MUSIC_PLAYLIST_PLACEHOLDERS,
+  OWNER_GALLERY_ITEMS,
   PERSONAL_CORNER_SLOTS
 } from '../../data/verified/profile.ts';
 import { ExternalLink } from '../../components/ui/ExternalLink.tsx';
@@ -83,6 +84,43 @@ export function PersonalApp() {
                 <p className="mt-1 text-xs text-[var(--color-ink-secondary)]">{slot.description}</p>
               </div>
             ))}
+          </div>
+
+          <div className="space-y-2.5 pt-2">
+            <div className="flex items-center justify-between border-b border-[var(--color-border-subtle)] pb-1.5">
+              <h3 className="font-mono text-xs font-bold uppercase text-[var(--color-teal-primary)]">
+                Selected Gallery (Local Assets)
+              </h3>
+              <span className="font-mono text-[11px] text-[var(--color-ink-secondary)]">
+                {OWNER_GALLERY_ITEMS.length} saved
+              </span>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              {OWNER_GALLERY_ITEMS.map((item) => (
+                <figure
+                  key={item.id}
+                  className="overflow-hidden rounded-[var(--radius-control)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-2.5 shadow-[var(--shadow-hard-sm)]"
+                >
+                  <div className="overflow-hidden rounded-[5px] border border-dashed border-[var(--color-border-strong)] bg-[#1D2A35]">
+                    <img
+                      src={item.src}
+                      alt={item.alt}
+                      className="aspect-square w-full object-cover object-top"
+                    />
+                  </div>
+                  <figcaption className="mt-2 space-y-0.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[var(--color-ink-primary)]">{item.title}</span>
+                      <span className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-teal-tint)] px-1.5 py-0.5 font-mono text-[10px] font-bold">
+                        {item.badge}
+                      </span>
+                    </div>
+                    <p className="text-[11px] leading-snug text-[var(--color-ink-secondary)]">{item.caption}</p>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
           </div>
         </section>
       ) : null}

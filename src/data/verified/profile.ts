@@ -11,15 +11,43 @@ export interface OwnerProfileConfig {
 
 export const OWNER_PROFILE_CONFIG: OwnerProfileConfig = {
   displayName: null,
-  portraitSrc: null,
-  portraitAlt: 'Owner portrait frame (awaiting supplied photograph)',
+  portraitSrc: '/images/profile-matrix.svg',
+  portraitAlt: 'Developer dot-matrix halftone portrait blended in Warm Slate & Teal',
   friendlyIntro:
     'Welcome! I build reliable backend services and practical AI systems. Explore my work using the icons on screen—no technical commands required.'
 };
 
+export interface OwnerGalleryItem {
+  readonly id: string;
+  readonly title: string;
+  readonly src: string;
+  readonly alt: string;
+  readonly badge: string;
+  readonly caption: string;
+}
+
+export const OWNER_GALLERY_ITEMS: readonly OwnerGalleryItem[] = [
+  {
+    id: 'portrait-original',
+    title: 'Original Portrait Photo',
+    src: '/images/gallery/portrait-original.jpg',
+    alt: 'Original studio developer portrait in suit',
+    badge: 'Original',
+    caption: 'Stored local studio photograph preserved in /images/gallery/portrait-original.jpg.'
+  },
+  {
+    id: 'portrait-matrix',
+    title: 'Dot-Matrix Profile Portrait',
+    src: '/images/profile-matrix.svg',
+    alt: 'Warm slate-teal halftone dot-matrix vector portrait',
+    badge: 'Active Profile',
+    caption: 'Harmonized Slate-Teal (#6BA6AB) & Warm Paper (#FAF6ED) vector halftone blended for Finder & Mobile.'
+  }
+];
+
 export interface PersonalCornerSlot {
   readonly id: string;
-  readonly category: 'Hobbies' | 'Personal Interests' | 'Favorite Things' | 'Learning Journey' | 'Selected Gallery';
+  readonly category: 'Hobbies' | 'Personal Interests' | 'Favorite Things' | 'Learning Journey';
   readonly title: string;
   readonly description: string;
   readonly isPlaceholder: true;
@@ -52,13 +80,6 @@ export const PERSONAL_CORNER_SLOTS: readonly PersonalCornerSlot[] = [
     category: 'Learning Journey',
     title: 'Learning Notes — Placeholder',
     description: 'Reserved for genuine milestones verified directly by the owner.',
-    isPlaceholder: true
-  },
-  {
-    id: 'gallery',
-    category: 'Selected Gallery',
-    title: 'Photo Frame — Placeholder',
-    description: 'Reserved local photo slot awaiting owner-supplied images.',
     isPlaceholder: true
   }
 ];
