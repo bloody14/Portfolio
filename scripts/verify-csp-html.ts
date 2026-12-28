@@ -1,0 +1,103 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { parse, type DefaultTreeAdapterTypes } from 'parse5';
+
+type Node = DefaultTreeAdapterTypes.Node;
+type Element = DefaultTreeAdapterTypes.Element;
+
+const SRI_RE = /^sha384-[A-Za-z0-9+/=]{64}$/;
+const UNSAFE_URI_RE = /^\s*(javascript:|vbscript:|data:)/i;
+
+async function collectHtmlFiles(dir: string): Promise<string[]> {
+  const entries = await fs.readdir(dir, { withFileTypes: true });
+  const results: string[] = [];
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...(await collectHtmlFiles(full)));
+    } else if (entry.isFile() && entry.name.endsWith('.html')) {
+      results.push(full);
+    }
+  }
+  return results;
+}
+
+function getAttr(el: Element, name: string): string | undefined {
+  return el.attrs.find((attr) => attr.name.toLowerCase() === name.toLowerCase())?.value;
+}
+
+function visit(node: Node, filePath: string, errors: string[]): void {
+  if ('tagName' in node) {
+    const tag = node.tagName.toLowerCase();
+    for (const attr of node.attrs) {
+      if (/^on/i.test(attr.name)) {
+        errors.push(`${filePath}: forbidden inline event handler "${attr.name}" on <${tag}>`);
+      }
+      if ((attr.name === 'src' || attr.name === 'href') && UNSAFE_URI_RE.test(attr.value)) {
+        errors.push(`${filePath}: forbidden URI scheme "${attr.value}" on <${tag}>`);
+      }
+    }
+
+    if (tag === 'style') {
+      errors.push(`${filePath}: forbidden inline <style> tag`);
+    }
+
+    if (tag === 'script') {
+      const src = getAttr(node, 'src');
+      const integrity = getAttr(node, 'integrity');
+      const hasInlineCode = node.childNodes.some(
+        (child) => child.nodeName === '#text' && 'value' in child && child.value.trim().length > 0
+      );
+      if (src === undefined || src.trim() === '' || hasInlineCode) {
+        errors.push(`${filePath}: forbidden inline <script> detected`);
+      } else if (!src.startsWith('/assets/') || !src.endsWith('.js')) {
+        errors.push(`${filePath}: external script "${src}" must live under /assets/*.js`);
+      }
+      if (integrity === undefined || !SRI_RE.test(integrity)) {
+        errors.push(`${filePath}: <script src="${src ?? ''}"> missing valid sha384 integrity hash`);
+      }
+    }
+
+    if (tag === 'link') {
+      const rel = getAttr(node, 'rel')?.toLowerCase();
+      if (rel === 'stylesheet' || rel === 'modulepreload') {
+        const href = getAttr(node, 'href') ?? '';
+        const integrity = getAttr(node, 'integrity');
+        if (!href.startsWith('/assets/')) {
+          errors.push(`${filePath}: <link rel="${rel}"> href "${href}" must resolve under /assets/`);
+        }
+        if (integrity === undefined || !SRI_RE.test(integrity)) {
+          errors.push(`${filePath}: <link rel="${rel}" href="${href}"> missing valid sha384 integrity hash`);
+        }
+      }
+    }
+  }
+
+  if ('childNodes' in node) {
+    for (const child of node.childNodes) {
+      visit(child, filePath, errors);
+    }
+  }
+}
+
+async function main(): Promise<void> {
+  const distDir = path.resolve('dist');
+  const htmlFiles = await collectHtmlFiles(distDir);
+  if (htmlFiles.length === 0) {
+    throw new Error('No HTML files found under dist/ for CSP verification');
+  }
+
+  const errors: string[] = [];
+  for (const filePath of htmlFiles) {
+    const html = await fs.readFile(filePath, 'utf8');
+    const doc = parse(html);
+    visit(doc, path.relative(distDir, filePath), errors);
+  }
+
+  if (errors.length > 0) {
+    throw new Error(`CSP HTML AST violations:\n${errors.join('\n')}`);
+  }
+  console.log(`verify-csp-html (parse5 AST): PASSED across ${String(htmlFiles.length)} HTML files`);
+}
+
+void main();

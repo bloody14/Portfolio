@@ -2,5 +2,6 @@ saveExact: true
 strictPeerDependencies: true
 autoInstallPeers: false
 minimumReleaseAge: 10080
-allowBuilds: {}
+allowBuilds:
+  esbuild: true
 engineStrict: true

@@ -1,0 +1,32 @@
+import { renderToString } from 'react-dom/server';
+import { App } from './App.tsx';
+import type { AppComponentMap } from './os/registry.ts';
+import { resolveAppFromRoute } from './lib/urlSafety.ts';
+import { AboutApp } from './apps/about/AboutApp.tsx';
+import { ProjectsApp } from './apps/projects/ProjectsApp.tsx';
+import { ResumeApp } from './apps/resume/ResumeApp.tsx';
+import { TerminalApp } from './apps/terminal/TerminalApp.tsx';
+import type { AppId } from './data/verified/types.ts';
+
+const SYNC_SERVER_COMPONENTS: Readonly<Record<AppId, NonNullable<AppComponentMap[AppId]>>> = {
+  about: AboutApp,
+  projects: ProjectsApp,
+  resume: ResumeApp,
+  terminal: TerminalApp,
+  'backend-studio': ProjectsApp,
+  'system-design': ProjectsApp,
+  'rag-lab': ProjectsApp,
+  'agent-mcp-studio': ProjectsApp,
+  'llm-studio': ProjectsApp
+};
+
+export function renderRoute(ssgRoute: string): string {
+  const appId = resolveAppFromRoute(ssgRoute);
+  const routeComponents: AppComponentMap = {
+    about: AboutApp,
+    [appId]: SYNC_SERVER_COMPONENTS[appId]
+  };
+  return renderToString(<App ssgRoute={ssgRoute} routeComponents={routeComponents} />, {
+    identifierPrefix: 'os-'
+  });
+}

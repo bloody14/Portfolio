@@ -1,0 +1,68 @@
+@import "tailwindcss";
+@import "./fonts.css";
+@import "./tokens.css";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Plus Jakarta Sans Fallback", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", "IBM Plex Mono Fallback", ui-monospace, monospace;
+
+  --color-canvas: var(--color-canvas);
+  --color-surface-beige: var(--color-surface-beige);
+  --color-surface-paper: var(--color-surface-paper);
+  --color-surface-subtle: var(--color-surface-subtle);
+  --color-ink-primary: var(--color-ink-primary);
+  --color-ink-secondary: var(--color-ink-secondary);
+  --color-ink-inverse: var(--color-ink-inverse);
+  --color-border-strong: var(--color-border-strong);
+  --color-border-subtle: var(--color-border-subtle);
+  --color-teal-bar: var(--color-teal-bar);
+  --color-teal-primary: var(--color-teal-primary);
+  --color-teal-tint: var(--color-teal-tint);
+  --color-sage-primary: var(--color-sage-primary);
+  --color-sage-tint: var(--color-sage-tint);
+  --color-ochre-folder: var(--color-ochre-folder);
+  --color-ochre-tint: var(--color-ochre-tint);
+  --color-terracotta: var(--color-terracotta);
+  --color-terracotta-text: var(--color-terracotta-text);
+
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.84375rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.625rem;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 2.125rem;
+
+  --radius-frame: 14px;
+  --radius-window: 10px;
+  --radius-control: 6px;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--color-canvas);
+  color: var(--color-ink-primary);
+  font-family: var(--font-sans);
+}
+
+.os-scrollbar::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.os-scrollbar::-webkit-scrollbar-track {
+  background: var(--color-surface-beige);
+}
+
+.os-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--color-surface-subtle);
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: 9999px;
+}
