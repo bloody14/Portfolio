@@ -87,7 +87,7 @@ export interface OwnerContactsConfig {
   readonly githubUrl: string;
   readonly portfolioRepositoryUrl: string;
   readonly linkedinUrl: string;
-  readonly icihFolderUrl: string;
+  readonly sihCertificatesUrl: string;
   readonly assetFlowLiveUrl: string;
   readonly resumePdfUrl: string | null;
   readonly resumeDownloadFilename: string;

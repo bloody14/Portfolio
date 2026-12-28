@@ -1,6 +1,5 @@
 import {
   OWNER_ACHIEVEMENTS,
-  OWNER_CERTIFICATES,
   OWNER_CONTACTS,
   OWNER_IDENTITY
 } from '../../data/verified/shell.ts';
@@ -59,7 +58,7 @@ export function ResumeApp() {
 
       <section aria-label="Achievements" className="space-y-2.5">
         <h3 className="font-mono text-xs font-bold uppercase tracking-wide text-[var(--color-teal-primary)]">
-          Reported Hackathon Recognition (Official Evidence Pending)
+          Smart India Hackathon — Recognition &amp; Certificates
         </h3>
         {OWNER_ACHIEVEMENTS.map((ach) => (
           <article
@@ -86,44 +85,6 @@ export function ResumeApp() {
                   {item.label} ↗
                 </ExternalLink>
               ))}
-            </div>
-          </article>
-        ))}
-      </section>
-
-      <section aria-label="Certifications" className="space-y-2.5">
-        <h3 className="font-mono text-xs font-bold uppercase tracking-wide text-[var(--color-teal-primary)]">
-          Certifications
-        </h3>
-        {OWNER_CERTIFICATES.map((cert) => (
-          <article
-            key={cert.id}
-            className="space-y-2 rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-3.5"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="text-sm font-bold text-[var(--color-ink-primary)]">{cert.certificateTitle}</h4>
-              {cert.isConfigurable ? (
-                <span className="rounded-[4px] border border-[var(--color-border-subtle)] bg-[var(--color-surface-beige)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--color-ink-secondary)]">
-                  Metadata Configurable
-                </span>
-              ) : null}
-            </div>
-            <div className="grid gap-1.5 font-mono text-xs sm:grid-cols-2">
-              <p className="text-[var(--color-ink-primary)]">
-                <strong>Issuing Organization:</strong> {cert.issuingOrganization}
-              </p>
-              <p className="text-[var(--color-ink-primary)]">
-                <strong>Issue Date:</strong> {cert.issueDate}
-              </p>
-            </div>
-            <p className="text-sm leading-relaxed text-[var(--color-ink-secondary)]">{cert.description}</p>
-            <div className="pt-1">
-              <ExternalLink
-                href={cert.certificateUrl}
-                className="inline-flex items-center rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-ochre-tint)] px-2.5 py-1 font-mono text-xs font-bold text-[var(--color-ink-primary)] hover:bg-[var(--color-ochre-folder)]"
-              >
-                View Certificate ↗
-              </ExternalLink>
             </div>
           </article>
         ))}

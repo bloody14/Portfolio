@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { DRAFT_PROJECT_CASE_STUDIES } from '../src/data/verified/candidateCaseStudies.ts';
 import { EDITABLE_OWNER_CONTENT } from '../src/data/verified/ownerContent.ts';
-import { OWNER_CERTIFICATES, OWNER_CONTACTS, PORTFOLIO_FOUNDATION } from '../src/data/verified/shell.ts';
+import { OWNER_ACHIEVEMENTS, OWNER_CONTACTS, PORTFOLIO_FOUNDATION } from '../src/data/verified/shell.ts';
 import { sanitizeExternalUrl } from '../src/lib/urlSafety.ts';
 
 const NamedExternalLinkSchema = z
@@ -152,9 +152,9 @@ for (const externalUrl of [
   OWNER_CONTACTS.githubUrl,
   OWNER_CONTACTS.portfolioRepositoryUrl,
   OWNER_CONTACTS.linkedinUrl,
-  OWNER_CONTACTS.icihFolderUrl,
+  OWNER_CONTACTS.sihCertificatesUrl,
   OWNER_CONTACTS.assetFlowLiveUrl,
-  ...OWNER_CERTIFICATES.map((cert) => cert.certificateUrl)
+  ...OWNER_ACHIEVEMENTS.flatMap((ach) => ach.links.map((item) => item.url))
 ]) {
   if (sanitizeExternalUrl(externalUrl) === null) {
     throw new Error(`Invalid external URL in verified contacts/certificates: ${externalUrl}`);

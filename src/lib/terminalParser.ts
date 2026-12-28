@@ -227,7 +227,7 @@ const COMMAND_REGISTRY: ReadonlyMap<string, CommandHandler> = Object.freeze(
                 ? `  Resume PDF: ${OWNER_CONTACTS.resumePdfUrl} (${OWNER_CONTACTS.resumeDownloadFilename}) — temporary PDF active.`
                 : '  Resume PDF slot reserved (download CTA stays hidden until PDF uploaded).'
           },
-          { kind: 'info', text: '  Run "open resume" to view SIH 2026 & ICIH certificate details.' }
+          { kind: 'info', text: '  Run "open resume" to view SIH Participation & Nomination certificates and temporary PDF.' }
         ]
       })
     ],

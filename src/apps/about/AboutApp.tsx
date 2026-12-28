@@ -217,10 +217,10 @@ export function AboutApp({ onOpenApp, onOpenContact }: AboutAppProps) {
                 <AppGlyphIcon appId="resume" className="h-7 w-7 shrink-0" />
                 <span>
                   <span className="block font-mono text-sm font-bold text-[var(--color-ink-primary)]">
-                    SIH 2026 &amp; Credentials
+                    SIH Credentials &amp; Resume
                   </span>
                   <span className="mt-1 block text-xs leading-relaxed text-[var(--color-ink-secondary)]">
-                    Team NEXROUTE (2nd Internal) &amp; ICIH Certificate folder.
+                    Team NEXROUTE · SIH Participation &amp; Nomination Certificates.
                   </span>
                 </span>
               </button>

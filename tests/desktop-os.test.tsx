@@ -253,15 +253,19 @@ describe('Task 01.7 Content Integrity — Verified Gate ([]), 13-Field Case Stud
     expect(screen.getByText(/Verified Case Studies Awaiting Owner Sign-Off \(0 promoted\)/i)).toBeTruthy();
   });
 
-  it('renders SIH provisional recognition, ICIH card, LinkedIn/Repo contacts, temporary Resume PDF CTA & DevOps tab', () => {
+  it('renders SIH recognition with Participation & Nomination certificates link, LinkedIn/Repo contacts, temporary Resume PDF CTA & DevOps tab', () => {
     expect(OWNER_CONTACTS.linkedinUrl).toBe('https://www.linkedin.com/in/kundan-kumar-95b72824a');
     expect(OWNER_CONTACTS.portfolioRepositoryUrl).toBe('https://github.com/bloody14/Portfolio');
     expect(OWNER_CONTACTS.resumePdfUrl).toBe('/resume.pdf');
 
     render(<ResumeApp />);
-    expect(screen.getByText(/Team NEXROUTE/i)).toBeTruthy();
-    expect(screen.getByText(/NOT be represented as a national-level winner or finalist/i)).toBeTruthy();
-    expect(screen.getByRole('link', { name: /View Certificate/i })).toBeTruthy();
+    expect(screen.getAllByText(/Team NEXROUTE/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/NOT be represented as a national-level final winner or national finalist/i)).toBeTruthy();
+    const certLink = screen.getByRole('link', { name: /SIH Certificates \(Participation & Nomination\)/i });
+    expect(certLink.getAttribute('href')).toBe(
+      'https://drive.google.com/drive/folders/1sr5rDe8BDcGBxTYizQq37j2uTYbi5vDx?usp=sharing'
+    );
+    expect(screen.queryByRole('heading', { name: 'Certifications' })).toBeNull();
     const downloadLink = screen.getByRole('link', { name: /Download Temporary Resume \(PDF\)/i });
     expect(downloadLink.getAttribute('href')).toBe('/resume.pdf');
     expect(downloadLink.getAttribute('download')).toBe('Kundan_Kumar_Resume.pdf');

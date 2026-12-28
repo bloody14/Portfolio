@@ -1,6 +1,5 @@
 import type {
   AchievementEntry,
-  CertificateEntry,
   OwnerContactsConfig,
   OwnerIdentityConfig,
   PortfolioFoundationConfig
@@ -41,7 +40,7 @@ export const OWNER_CONTACTS: OwnerContactsConfig = {
   githubUrl: 'https://github.com/bloody14',
   portfolioRepositoryUrl: 'https://github.com/bloody14/Portfolio',
   linkedinUrl: 'https://www.linkedin.com/in/kundan-kumar-95b72824a',
-  icihFolderUrl: 'https://drive.google.com/drive/folders/1sr5rDe8BDcGBxTYizQq37j2uTYbi5vDx?usp=sharing',
+  sihCertificatesUrl: 'https://drive.google.com/drive/folders/1sr5rDe8BDcGBxTYizQq37j2uTYbi5vDx?usp=sharing',
   assetFlowLiveUrl: 'https://assetflow-ai-web.onrender.com',
   resumePdfUrl: '/resume.pdf',
   resumeDownloadFilename: 'Kundan_Kumar_Resume.pdf'
@@ -50,33 +49,24 @@ export const OWNER_CONTACTS: OwnerContactsConfig = {
 export const OWNER_ACHIEVEMENTS: readonly AchievementEntry[] = [
   {
     id: 'sih-2026-nexroute',
-    title: 'Smart India Hackathon — Internal Round Selection & Nomination (Pending Official Certificate Proof)',
+    title: 'Smart India Hackathon — Internal Round Selection & National Nomination (Team NEXROUTE)',
     organizationOrEvent: 'Smart India Hackathon (SIH)',
     teamName: 'Team NEXROUTE',
     distinction:
-      'Owner-reported internal round recognition (2nd place / internal nomination candidate) — exact wording pending official letter or certificate confirmation',
+      'Second Place in the internal round and national nomination (Participation Certificate & Nomination Certificate enclosed in SIH Certificates folder)',
     scopeNote:
-      'Must NOT be represented as a national-level winner or finalist. Official internal certificate/nomination proof remains pending upload before promotion to fully verified achievement status.',
+      'Includes two official SIH certificates inside the linked Drive folder: the Participation Certificate and the Nomination Certificate. Must NOT be represented as a national-level final winner or national finalist.',
     links: [
+      {
+        label: 'SIH Certificates (Participation & Nomination)',
+        url: 'https://drive.google.com/drive/folders/1sr5rDe8BDcGBxTYizQq37j2uTYbi5vDx?usp=sharing'
+      },
       { label: 'NexRoute GitHub Repository', url: 'https://github.com/bloody14/NexRoute' },
       {
         label: 'SIH_Research_Evidence (Google Drive)',
         url: 'https://drive.google.com/drive/folders/15GSOeQ_JV-SYNOcVZzEQsxMlS06pOkas'
       }
     ]
-  }
-];
-
-export const OWNER_CERTIFICATES: readonly CertificateEntry[] = [
-  {
-    id: 'icih-certificate',
-    certificateTitle: 'ICIH Certificate (Title Configurable Pending Verification)',
-    issuingOrganization: 'ICIH — Issuing Body Configurable Pending Verification',
-    issueDate: 'Issue Date Configurable Pending Verification',
-    description:
-      'External Google Drive folder linked for ICIH credential access. Individual certificate title, issuer, and issue date remain pending until directly verified.',
-    certificateUrl: 'https://drive.google.com/drive/folders/1sr5rDe8BDcGBxTYizQq37j2uTYbi5vDx?usp=sharing',
-    isConfigurable: true
   }
 ];
 
