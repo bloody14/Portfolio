@@ -1,4 +1,4 @@
-import { PORTFOLIO_FOUNDATION } from '../data/verified/shell.ts';
+import { OWNER_ACHIEVEMENTS, OWNER_CONTACTS, OWNER_IDENTITY, PORTFOLIO_FOUNDATION } from '../data/verified/shell.ts';
 import type { AppId } from '../data/verified/types.ts';
 
 export const MAX_TERMINAL_INPUT_CHARS = 256;
@@ -166,10 +166,10 @@ const COMMAND_REGISTRY: ReadonlyMap<string, CommandHandler> = Object.freeze(
       () => ({
         effect: { type: 'none' },
         lines: [
-          { kind: 'accent', text: `${PORTFOLIO_FOUNDATION.productName} — ${PORTFOLIO_FOUNDATION.tagline}` },
-          { kind: 'info', text: `Focus: ${PORTFOLIO_FOUNDATION.roleFocus}` },
-          { kind: 'warn', text: `Status: ${PORTFOLIO_FOUNDATION.canonicalOriginNotice}` },
-          { kind: 'info', text: 'Architecture: Static-first React 19 + Vite 8 + TypeScript 6 desktop workspace.' }
+          { kind: 'accent', text: `${OWNER_IDENTITY.name} — ${OWNER_IDENTITY.roleHeadline}` },
+          { kind: 'info', text: `Education: ${OWNER_IDENTITY.educationDegree}, ${OWNER_IDENTITY.university} (${OWNER_IDENTITY.graduationYear})` },
+          { kind: 'info', text: `Vision: ${OWNER_IDENTITY.heroTagline}` },
+          { kind: 'info', text: 'Architecture: Static-first React 19 + Vite 8 + TypeScript 6 Personal Developer OS.' }
         ]
       })
     ],
@@ -180,10 +180,11 @@ const COMMAND_REGISTRY: ReadonlyMap<string, CommandHandler> = Object.freeze(
         effect: { type: 'none' },
         lines: [
           { kind: 'accent', text: 'Target Engineering Domains:' },
-          { kind: 'info', text: '  Backend & APIs : Python, FastAPI, Node.js, Express, TypeScript, REST, JWT/RBAC' },
-          { kind: 'info', text: '  Data & Async   : PostgreSQL, MongoDB, Redis caching, Queues, WebSockets, SSE' },
-          { kind: 'info', text: '  AI / GenAI     : Transformers, RAG, Hybrid Search, Agents, MCP, Inference/VRAM' },
-          { kind: 'info', text: '  Infra & Quality: Docker, CI/CD, GitHub Actions OIDC, AWS static hosting, Vitest' }
+          { kind: 'info', text: '  Backend & APIs : Python, FastAPI, Flask, REST, JWT/RBAC, Async I/O, SSE/WebSockets' },
+          { kind: 'info', text: '  Databases      : PostgreSQL, MySQL, SQLAlchemy, Alembic, ACID, Indexing, pgvector' },
+          { kind: 'info', text: '  ML & Deep Lrn  : LightGBM, XGBoost, QPSO Optimization, CNN, RNN/LSTM, Transformers' },
+          { kind: 'info', text: '  LLM, RAG & Agnt: Hybrid Search, RAG, Tool Calling, MCP, Guardrails & Evaluation' },
+          { kind: 'info', text: '  DevOps Basics  : Docker, Linux, Nginx, Git/GitHub, CI/CD, Jenkins, Pytest, Postman' }
         ]
       })
     ],
@@ -216,9 +217,11 @@ const COMMAND_REGISTRY: ReadonlyMap<string, CommandHandler> = Object.freeze(
       () => ({
         effect: { type: 'none' },
         lines: [
-          { kind: 'accent', text: 'Resume & Achievements Status:' },
-          { kind: 'warn', text: '  Verified PDF download & SIH participation wording await owner-supplied verification.' },
-          { kind: 'info', text: '  Run "open resume" to view the accessible Resume window.' }
+          { kind: 'accent', text: `${OWNER_IDENTITY.name} — Credentials & Achievements:` },
+          { kind: 'info', text: `  Education: ${OWNER_IDENTITY.educationDegree}, ${OWNER_IDENTITY.university} (${OWNER_IDENTITY.graduationYear})` },
+          { kind: 'info', text: `  SIH 2026 : ${OWNER_ACHIEVEMENTS[0]?.teamName ?? 'NEXROUTE'} — ${OWNER_ACHIEVEMENTS[0]?.distinction ?? ''}` },
+          { kind: 'warn', text: '  Resume PDF slot reserved (download CTA stays hidden until PDF uploaded).' },
+          { kind: 'info', text: '  Run "open resume" to view SIH 2026 & ICIH certificate details.' }
         ]
       })
     ],
@@ -228,7 +231,9 @@ const COMMAND_REGISTRY: ReadonlyMap<string, CommandHandler> = Object.freeze(
         effect: { type: 'open_contact' },
         lines: [
           { kind: 'accent', text: 'Opening Quick Contact dialog...' },
-          { kind: 'info', text: 'Direct verified email, GitHub & LinkedIn links render once configured by owner.' }
+          { kind: 'info', text: `  Email   : ${OWNER_CONTACTS.email}` },
+          { kind: 'info', text: `  GitHub  : ${OWNER_CONTACTS.githubUrl}` },
+          { kind: 'info', text: `  LinkedIn: ${OWNER_CONTACTS.linkedinUrl}` }
         ]
       })
     ],

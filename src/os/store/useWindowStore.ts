@@ -63,10 +63,10 @@ const MIN_VISIBLE_TITLEBAR_X = 160;
 const DOCK_RESERVE_PX = 76;
 
 const DEFAULT_APP_SIZES: Readonly<Partial<Record<AppId, { width: number; height: number }>>> = {
-  about: { width: 470, height: 430 },
-  projects: { width: 470, height: 280 },
-  resume: { width: 680, height: 460 },
-  terminal: { width: 520, height: 300 }
+  about: { width: 560, height: 495 },
+  projects: { width: 620, height: 450 },
+  resume: { width: 740, height: 520 },
+  terminal: { width: 540, height: 320 }
 };
 
 function getTitleForApp(id: AppId, overrideTitle?: string): string {
@@ -107,9 +107,9 @@ function buildResponsiveDesktopTriple(workspace: WorkspaceDimensions): {
 } {
   if (workspace.width >= 1160) {
     return {
-      about: { x: 28, y: 40, width: 470, height: 435 },
-      terminal: { x: 528, y: 24, width: 515, height: 295 },
-      projects: { x: 618, y: 246, width: 465, height: 280 }
+      about: { x: 24, y: 24, width: 560, height: 495 },
+      terminal: { x: 604, y: 20, width: 520, height: 300 },
+      projects: { x: 618, y: 266, width: 530, height: 345 }
     };
   }
   const leftW = Math.min(430, Math.max(360, Math.round(workspace.width * 0.45)));

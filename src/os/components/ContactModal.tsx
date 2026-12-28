@@ -1,5 +1,6 @@
 import { useRef } from 'react';
-import { PORTFOLIO_FOUNDATION } from '../../data/verified/shell.ts';
+import { OWNER_CONTACTS, OWNER_IDENTITY } from '../../data/verified/shell.ts';
+import { ExternalLink } from '../../components/ui/ExternalLink.tsx';
 import { useModalA11y } from './useModalA11y.ts';
 
 export interface ContactModalProps {
@@ -35,7 +36,7 @@ export function ContactModal({ isOpen, onClose }: ContactModalProps) {
       >
         <div className="flex items-center justify-between border-b-2 border-[var(--color-border-strong)] bg-[var(--color-ochre-folder)] px-3 py-2">
           <h2 id="contact-modal-title" className="font-mono text-xs font-bold text-[var(--color-ink-primary)]">
-            Quick Contact & Verified Channels
+            {OWNER_IDENTITY.name} — Verified Contact Channels
           </h2>
           <button
             ref={closeBtnRef}
@@ -49,15 +50,69 @@ export function ContactModal({ isOpen, onClose }: ContactModalProps) {
         </div>
 
         <div className="space-y-3 p-4">
-          <p className="font-mono text-xs font-semibold uppercase tracking-wide text-[var(--color-teal-primary)]">
-            {PORTFOLIO_FOUNDATION.roleFocus}
-          </p>
-          <div className="rounded-[var(--radius-control)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] p-3 text-sm text-[var(--color-ink-primary)]">
-            Direct email, GitHub, and LinkedIn endpoints will activate here once verified handles are provided by the
-            owner in <code className="font-mono text-xs font-semibold">src/data/verified/</code>.
+          <div>
+            <p className="font-mono text-xs font-semibold uppercase tracking-wide text-[var(--color-teal-primary)]">
+              {OWNER_IDENTITY.roleHeadline}
+            </p>
+            <p className="mt-0.5 text-xs text-[var(--color-ink-secondary)]">
+              {OWNER_IDENTITY.educationDegree} · {OWNER_IDENTITY.university} ({OWNER_IDENTITY.graduationYear})
+            </p>
           </div>
+
+          <ul className="space-y-2 text-xs">
+            <li className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-3 py-2">
+              <span className="font-mono font-bold text-[var(--color-ink-primary)]">Email</span>
+              <ExternalLink
+                href={`mailto:${OWNER_CONTACTS.email}`}
+                className="font-mono font-semibold text-[var(--color-teal-primary)] underline"
+              >
+                {OWNER_CONTACTS.email}
+              </ExternalLink>
+            </li>
+
+            <li className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-3 py-2">
+              <span className="font-mono font-bold text-[var(--color-ink-primary)]">GitHub</span>
+              <ExternalLink
+                href={OWNER_CONTACTS.githubUrl}
+                className="font-mono font-semibold text-[var(--color-teal-primary)] underline"
+              >
+                github.com/bloody14 ↗
+              </ExternalLink>
+            </li>
+
+            <li className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-3 py-2">
+              <span className="font-mono font-bold text-[var(--color-ink-primary)]">LinkedIn</span>
+              <ExternalLink
+                href={OWNER_CONTACTS.linkedinUrl}
+                className="font-mono font-semibold text-[var(--color-teal-primary)] underline"
+              >
+                kundan-kumar-95b72824a ↗
+              </ExternalLink>
+            </li>
+
+            <li className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-3 py-2">
+              <span className="font-mono font-bold text-[var(--color-ink-primary)]">AssetFlow AI Live</span>
+              <ExternalLink
+                href={OWNER_CONTACTS.assetFlowLiveUrl}
+                className="font-mono font-semibold text-[var(--color-teal-primary)] underline"
+              >
+                assetflow-ai-web.onrender.com ↗
+              </ExternalLink>
+            </li>
+
+            <li className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-3 py-2">
+              <span className="font-mono font-bold text-[var(--color-ink-primary)]">ICIH Credentials</span>
+              <ExternalLink
+                href={OWNER_CONTACTS.icihFolderUrl}
+                className="font-mono font-semibold text-[var(--color-teal-primary)] underline"
+              >
+                Google Drive Folder ↗
+              </ExternalLink>
+            </li>
+          </ul>
+
           <p className="text-xs text-[var(--color-ink-secondary)]">
-            Static Release 1 build preserves privacy: zero unverified URLs, third-party trackers, or form telemetry.
+            All external links pass strict HTTPS/mailto protocol sanitization. Resume PDF link activates when uploaded.
           </p>
         </div>
       </div>

@@ -57,32 +57,32 @@ export function PersonalApp() {
 
       {tab === 'interests' ? (
         <section aria-label="My Corner & Interests" className="space-y-3">
-          <div className="rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)]/70 p-3">
-            <h2 className="text-base font-bold text-[var(--color-ink-primary)]">
+          <div className="rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)]/70 p-3.5">
+            <h2 className="text-lg font-bold text-[var(--color-ink-primary)]">
               My Corner — Hobbies, Interests & Gallery
             </h2>
-            <p className="mt-1 text-xs text-[var(--color-ink-primary)]">
+            <p className="mt-1 text-sm leading-relaxed text-[var(--color-ink-primary)]">
               Reserved personal space cleanly separated from professional project credentials. Unverified owner slots
               are explicitly marked below until supplied.
             </p>
           </div>
 
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2">
             {PERSONAL_CORNER_SLOTS.map((slot) => (
               <div
                 key={slot.id}
-                className="rounded-[var(--radius-control)] border-[1.5px] border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-3"
+                className="rounded-[var(--radius-control)] border-[1.5px] border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-3.5"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] font-bold uppercase text-[var(--color-teal-primary)]">
+                  <span className="font-mono text-xs font-bold uppercase text-[var(--color-teal-primary)]">
                     {slot.category}
                   </span>
-                  <span className="rounded-[4px] border border-[var(--color-border-subtle)] bg-[var(--color-surface-beige)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--color-ink-secondary)]">
+                  <span className="rounded-[4px] border border-[var(--color-border-subtle)] bg-[var(--color-surface-beige)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--color-ink-secondary)]">
                     Placeholder
                   </span>
                 </div>
-                <h3 className="mt-1.5 text-sm font-bold text-[var(--color-ink-primary)]">{slot.title}</h3>
-                <p className="mt-1 text-xs text-[var(--color-ink-secondary)]">{slot.description}</p>
+                <h3 className="mt-1.5 text-base font-bold text-[var(--color-ink-primary)]">{slot.title}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-[var(--color-ink-secondary)]">{slot.description}</p>
               </div>
             ))}
           </div>

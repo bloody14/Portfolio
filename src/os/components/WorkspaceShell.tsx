@@ -20,7 +20,7 @@ import { SettingsModal } from './SettingsModal.tsx';
 import { AppGlyphIcon, ContactMailIcon } from '../../components/icons/OsIcons.tsx';
 import { OwnerPortraitFrame } from '../../components/ui/OwnerPortraitFrame.tsx';
 import { normalizePathname, resolveAppFromRoute } from '../../lib/urlSafety.ts';
-import { PORTFOLIO_FOUNDATION } from '../../data/verified/shell.ts';
+import { OWNER_IDENTITY, PORTFOLIO_FOUNDATION } from '../../data/verified/shell.ts';
 import { OWNER_PROFILE_CONFIG } from '../../data/verified/profile.ts';
 import type { AppId } from '../../data/verified/types.ts';
 
@@ -338,7 +338,7 @@ export function WorkspaceShell({
                                 AI & Backend Engineer
                               </span>
                               <h2 className="mt-1 truncate text-base font-bold text-[var(--color-ink-primary)]">
-                                {PORTFOLIO_FOUNDATION.productName}
+                                {OWNER_IDENTITY.name}
                               </h2>
                               <p className="text-xs leading-snug text-[var(--color-ink-secondary)]">
                                 {OWNER_PROFILE_CONFIG.friendlyIntro}
@@ -351,17 +351,23 @@ export function WorkspaceShell({
                           <div
                             role="region"
                             aria-label="First Visit Guide"
-                            className="rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-ochre-tint)]/95 p-3 shadow-[1px_1px_0px_#2B2723]"
+                            className="rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-ochre-tint)]/95 p-3.5 shadow-[1px_1px_0px_#2B2723]"
                           >
                             <div className="flex items-start justify-between gap-2">
-                              <p className="text-xs font-semibold text-[var(--color-ink-primary)]">
-                                Tap any app below to explore projects, AI labs, or Personal Corner. Use Home anytime to return here.
-                              </p>
+                              <div className="space-y-1">
+                                <p className="font-mono text-xs font-bold uppercase text-[var(--color-teal-primary)]">
+                                  How to Use This Portfolio OS
+                                </p>
+                                <p className="text-sm font-medium leading-snug text-[var(--color-ink-primary)]">
+                                  Tap any icon below to open Projects, AI Labs, Resume, or Personal Corner in full screen.
+                                  Use ← Home in the top bar anytime to return here.
+                                </p>
+                              </div>
                               <button
                                 type="button"
                                 onClick={dismissWelcome}
                                 aria-label="Dismiss welcome guide"
-                                className="shrink-0 rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] px-2 py-0.5 font-mono text-[11px] font-bold"
+                                className="shrink-0 rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] px-2.5 py-1 font-mono text-xs font-bold"
                               >
                                 Got it
                               </button>
@@ -475,46 +481,51 @@ export function WorkspaceShell({
                   {showWelcome ? (
                     <aside
                       aria-label="Desktop First-Visit Welcome"
-                      className="hidden md:flex absolute bottom-20 left-6 z-[550] max-w-sm flex-col gap-2 rounded-[var(--radius-window)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)]/96 p-3.5 shadow-[var(--shadow-hard-md)]"
+                      className="hidden md:flex absolute bottom-20 left-6 z-[550] max-w-md flex-col gap-2.5 rounded-[var(--radius-window)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)]/96 p-4 shadow-[var(--shadow-hard-md)]"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <p className="font-mono text-[11px] font-bold uppercase text-[var(--color-teal-primary)]">
-                            Welcome to Personal Developer OS
+                          <p className="font-mono text-xs font-bold uppercase text-[var(--color-teal-primary)]">
+                            First-Time Visitor Guide — Kundan Kumar OS
                           </p>
-                          <p className="mt-0.5 text-xs leading-snug text-[var(--color-ink-primary)]">
-                            Explore Finder, Projects, AI Studios, or Personal Corner using the dock & icons. No coding required.
+                          <p className="mt-1 text-sm leading-snug text-[var(--color-ink-primary)]">
+                            Click desktop icons or the bottom Dock to open apps, drag window title bars to arrange, or
+                            press Ctrl/Cmd+K to search.
                           </p>
                         </div>
                         <button
                           type="button"
                           onClick={dismissWelcome}
                           aria-label="Dismiss welcome toast"
-                          className="shrink-0 rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-2 py-0.5 font-mono text-[11px] font-bold hover:bg-[var(--color-terracotta)] hover:text-[var(--color-ink-inverse)]"
+                          className="shrink-0 rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-2.5 py-0.5 font-mono text-xs font-bold hover:bg-[var(--color-terracotta)] hover:text-[var(--color-ink-inverse)]"
                         >
                           ×
                         </button>
                       </div>
-                      <div className="flex flex-wrap gap-1.5">
+                      <ul className="space-y-1 text-xs text-[var(--color-ink-secondary)]">
+                        <li>• Start with <strong>Projects</strong> (NexRoute QPSO &amp; AssetFlow AI) or <strong>Finder → Expertise (A–I)</strong>.</li>
+                        <li>• Try interactive <strong>Backend &amp; DevOps Studio</strong>, <strong>RAG</strong>, <strong>Agent</strong> &amp; <strong>LLM Labs</strong>.</li>
+                      </ul>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleOpenApp('projects');
+                            dismissWelcome();
+                          }}
+                          className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-ochre-folder)] px-2.5 py-1 font-mono text-xs font-bold"
+                        >
+                          Open Projects
+                        </button>
                         <button
                           type="button"
                           onClick={() => {
                             handleOpenApp('rag-lab');
                             dismissWelcome();
                           }}
-                          className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-teal-tint)] px-2 py-1 font-mono text-[11px] font-bold"
+                          className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-teal-tint)] px-2.5 py-1 font-mono text-xs font-bold"
                         >
                           Try RAG Studio
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            handleOpenApp('personal');
-                            dismissWelcome();
-                          }}
-                          className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-ochre-tint)] px-2 py-1 font-mono text-[11px] font-bold"
-                        >
-                          Personal Corner
                         </button>
                         <button
                           type="button"
@@ -522,9 +533,9 @@ export function WorkspaceShell({
                             openSettingsModal();
                             dismissWelcome();
                           }}
-                          className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-2 py-1 font-mono text-[11px] font-bold"
+                          className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-2.5 py-1 font-mono text-xs font-bold"
                         >
-                          Wallpapers
+                          Themes / Dark Mode
                         </button>
                       </div>
                     </aside>

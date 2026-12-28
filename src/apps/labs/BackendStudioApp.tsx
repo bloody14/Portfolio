@@ -7,12 +7,13 @@ import {
 } from '../../lib/backendSimulator.ts';
 import type { AppId } from '../../data/verified/types.ts';
 import { StudioChrome, type StudioMode } from './StudioChrome.tsx';
+import { ConceptVisualCard } from '../../components/ui/ConceptVisualCard.tsx';
 
 export interface BackendStudioAppProps {
   readonly onOpenApp?: ((id: AppId) => void) | undefined;
 }
 
-type BackendTab = 'api-auth' | 'db-cache' | 'queues-realtime' | 'scale-ratelimit';
+type BackendTab = 'api-auth' | 'db-cache' | 'queues-realtime' | 'scale-ratelimit' | 'devops-basics';
 type QueueStage = 'idle' | 'queued' | 'processing' | 'retry_backoff' | 'dlq' | 'completed';
 
 export function BackendStudioApp({ onOpenApp }: BackendStudioAppProps) {
@@ -73,7 +74,8 @@ export function BackendStudioApp({ onOpenApp }: BackendStudioAppProps) {
             { id: 'api-auth', label: '1. REST API, JWT & RBAC' },
             { id: 'db-cache', label: '2. Postgres Index & Redis Cache' },
             { id: 'queues-realtime', label: '3. Queues & SSE / WebSockets' },
-            { id: 'scale-ratelimit', label: '4. Rate Limit & System Design' }
+            { id: 'scale-ratelimit', label: '4. Rate Limit & System Design' },
+            { id: 'devops-basics', label: '5. DevOps Basics & CI/CD' }
           ] as const
         ).map((tab) => (
           <button
@@ -363,6 +365,56 @@ export function BackendStudioApp({ onOpenApp }: BackendStudioAppProps) {
                 </div>
               ))}
             </div>
+          </div>
+        </section>
+      ) : null}
+
+      {activeTab === 'devops-basics' ? (
+        <section
+          aria-label="DevOps Basics and CI/CD Fundamentals"
+          className="space-y-3 rounded-[var(--radius-control)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-3.5"
+        >
+          <p className="text-xs leading-relaxed text-[var(--color-ink-primary)]">
+            {mode === 'explore'
+              ? 'DevOps basics keep code reliable between your laptop and production: package the app inside Docker, verify it automatically with Pytest & Postman before merging, route traffic cleanly through Linux + Nginx, and watch health logs.'
+              : 'Foundational DevOps workflow pairs immutable multi-stage Docker builds and least-privilege Linux runtimes with Nginx TLS termination, CI/CD automated gates (GitHub Actions / Jenkins + Pytest), strict env separation, and health/error monitoring.'}
+          </p>
+
+          <ConceptVisualCard kind="devops_cicd" />
+
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {[
+              {
+                title: '1. Containerization (Docker Basics)',
+                explore: 'Runs Python APIs and PostgreSQL with identical dependencies across local machines and servers.',
+                technical: 'Multi-stage builds separate build tools from minimal runtime layers, run as non-root UID, and pass config via injected env vars rather than baked secrets.'
+              },
+              {
+                title: '2. Linux & Nginx Reverse Proxy',
+                explore: 'Linux hosts the process safely while Nginx handles incoming HTTPS traffic and forwards it cleanly.',
+                technical: 'Nginx terminates TLS, enforces request body limits and security headers, serves static assets, and proxies `/api/*` upstream to FastAPI/Gunicorn/Flask.'
+              },
+              {
+                title: '3. CI/CD & API Testing (GitHub / Jenkins / Pytest)',
+                explore: 'Every Git push automatically checks formatting, unit tests, and API endpoints before deployment.',
+                technical: 'Automated pipelines run `pytest`, Postman/Newman API contract checks, dependency audits, and immutable build artifacts prior to environment promotion.'
+              },
+              {
+                title: '4. Environment Management & Monitoring',
+                explore: 'Keeps dev, staging, and production settings isolated while tracking uptime and error logs.',
+                technical: 'Strict `.env` separation keeps secrets outside Git, alongside structured JSON logs, `/healthz` readiness probes, and latency/error alerting.'
+              }
+            ].map((card) => (
+              <div
+                key={card.title}
+                className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)]/70 p-2.5"
+              >
+                <p className="font-mono text-xs font-bold text-[var(--color-teal-primary)]">{card.title}</p>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--color-ink-primary)]">
+                  {mode === 'explore' ? card.explore : card.technical}
+                </p>
+              </div>
+            ))}
           </div>
         </section>
       ) : null}

@@ -13,6 +13,10 @@ import { PersonalApp } from '../src/apps/personal/PersonalApp.tsx';
 import { RagStudioApp } from '../src/apps/labs/RagStudioApp.tsx';
 import { useTerminalStore } from '../src/apps/terminal/useTerminalStore.ts';
 import { renderRoute } from '../src/entry-server.tsx';
+import { PORTFOLIO_FOUNDATION } from '../src/data/verified/shell.ts';
+import { TECHNICAL_EXPERTISE_GROUPS } from '../src/data/verified/expertise.ts';
+import { ContactModal } from '../src/os/components/ContactModal.tsx';
+import { BackendStudioApp } from '../src/apps/labs/BackendStudioApp.tsx';
 import type { VerifiedProjectRecord } from '../src/data/verified/types.ts';
 
 afterEach(() => {
@@ -173,5 +177,61 @@ describe('Task 01.4 — Workspace Personalization, Welcome Banner & SSR Routes',
     } finally {
       window.history.replaceState(null, '', '/');
     }
+  });
+});
+
+describe('Kundan Kumar Portfolio Identity, Expertise (A-I), NexRoute QPSO & AssetFlow AI', () => {
+  it('enforces strict verified project scope (NexRoute QPSO & AssetFlow AI only) and zero MongoDB', () => {
+    const slugs = PORTFOLIO_FOUNDATION.verifiedProjects.map((item) => item.slug);
+    expect(slugs).toEqual(['nexroute-qpso', 'assetflow-ai']);
+    const allLabels = TECHNICAL_EXPERTISE_GROUPS.flatMap((group) =>
+      group.subgroups.flatMap((sub) => sub.items.map((skill) => skill.label))
+    );
+    expect(allLabels.some((label) => label.toLowerCase().includes('mongodb'))).toBe(false);
+    expect(TECHNICAL_EXPERTISE_GROUPS.map((g) => g.code)).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I']);
+  });
+
+  it('renders Kundan Kumar About hero, NIMS 2027 bio, Expertise explorer & DevOps Basics without fake resume CTA', () => {
+    render(<AboutApp />);
+    expect(screen.getAllByText('Kundan Kumar').length).toBeGreaterThan(0);
+    expect(screen.getByText(/First-Time Visitor Guide — How to Use This Portfolio OS/i)).toBeTruthy();
+    expect(screen.getByRole('link', { name: /GitHub Profile/i })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Resume PDF/i })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /About & Focus/i }));
+    expect(screen.getByText(/NIMS University, Jaipur, graduating in 2027/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /Expertise \(A–I\)/i }));
+    expect(screen.getByText(/Artificial Neural Networks \(ANN\)/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: /I\. Infrastructure and DevOps Basics/i }));
+    expect(screen.getByText(/Reverse Proxy & TLS Basics/i)).toBeTruthy();
+  });
+
+  it('renders NexRoute QPSO Deliverables & AssetFlow AI without broken repository button', () => {
+    render(<ProjectsApp />);
+    expect(screen.getByText(/Delivery Table \(Expected Deliverables\)/i)).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Source Repository/i })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /SIH_Research_Evidence/i })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /AssetFlow AI/i }));
+    expect(screen.getByRole('link', { name: /Live Deployment/i })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Source Repository/i })).toBeNull();
+    expect(screen.getByRole('img', { name: /AssetFlow AI interface screenshot/i })).toBeTruthy();
+  });
+
+  it('renders SIH 2026 Team NEXROUTE, configurable ICIH card, verified Contacts, hidden Resume PDF, and DevOps Studio tab', () => {
+    render(<ResumeApp />);
+    expect(screen.getByText(/Team NEXROUTE/i)).toBeTruthy();
+    expect(screen.getByText(/Second Place in the internal round and national nomination/i)).toBeTruthy();
+    expect(screen.getByRole('link', { name: /View Certificate/i })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Download Resume PDF/i })).toBeNull();
+
+    render(<ContactModal isOpen onClose={() => undefined} />);
+    expect(screen.getByRole('link', { name: /SINGHKUNDAN620519@GMAIL\.COM/i })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /github\.com\/bloody14/i })).toBeTruthy();
+
+    render(<BackendStudioApp />);
+    fireEvent.click(screen.getByRole('tab', { name: /5\. DevOps Basics & CI\/CD/i }));
+    expect(screen.getByText(/Linux & Nginx Reverse Proxy/i)).toBeTruthy();
   });
 });

@@ -10,11 +10,11 @@ export interface OwnerProfileConfig {
 }
 
 export const OWNER_PROFILE_CONFIG: OwnerProfileConfig = {
-  displayName: null,
+  displayName: 'Kundan Kumar',
   portraitSrc: '/images/profile-matrix.svg',
-  portraitAlt: 'Developer dot-matrix halftone portrait blended in Warm Slate & Teal',
+  portraitAlt: 'Kundan Kumar dot-matrix halftone portrait blended in Warm Slate & Teal',
   friendlyIntro:
-    'Welcome! I build reliable backend services and practical AI systems. Explore my work using the icons on screen—no technical commands required.'
+    'Computer Science Engineering student at NIMS University, Jaipur (2027) building intelligent AI workflows and scalable backend systems.'
 };
 
 export interface OwnerGalleryItem {
