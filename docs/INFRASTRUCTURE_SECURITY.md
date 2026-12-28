@@ -1,0 +1,45 @@
+# Infrastructure Security & Threat Model — Personal Developer OS
+
+> **Scope:** Extends application-layer [THREAT_MODEL.md](./THREAT_MODEL.md) (`T-01`–`T-09`) across AWS & Google Cloud infrastructure, Terraform IaC, GitHub Actions, Docker containers, and optional Kubernetes (`T-10`–`T-22`).  
+> **Verification Honesty:** All controls below are **Documented** in Phase 0/0.2; **runtime/CI execution status is `NOT RUN - Phase 0`**.
+
+---
+
+## 1. Extended Cloud & Container Threat Matrix (`T-10`–`T-22`)
+
+| ID | Threat | Scope | Scenario | Preventive Controls *(Documented)* | Detection Controls *(Documented)* | Mitigation / Recovery | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **T-10** | **IAM Privilege Escalation** | CI OIDC, TF, Cloud Runtime | Broad CI/runtime role (`*:*`, `iam:PassRole`) creates admin user or escalates trust policy. | Split `tf-plan-ro` vs `tf-apply`; OIDC `sub` pinned to exact repo/env; split ECS Task Execution vs Task Role; permission boundaries; zero IAM user keys. | CloudTrail / Cloud Audit alerts on `CreatePolicy`, `AttachRolePolicy`, unexpected `AssumeRoleWithWebIdentity`. | Revoke OIDC trust / disable role (`<=15 min`); restore TF IAM state; rotate exposed session/API creds. | `NOT RUN` |
+| **T-11** | **Leaked Credentials** | Git, CI logs, `dist/`, `.env` | Key committed to Git, echoed in CI logs, or prefixed `VITE_` into bundle. | Zero V1 secrets; `VITE_` secret ban; `.gitignore`; GitHub Push Protection; CI log masking. | `gitleaks` (`fetch-depth: 0`) + post-build `dist/` regex scan. | Revoke `< 15 min`; `git filter-repo`; redeploy clean `dist/`; audit access logs. | `NOT RUN` |
+| **T-12** | **Misconfigured S3 / GCS Buckets** | Origin & TF State Buckets | Public ACL exposes `.tfstate` or lets attackers bypass CloudFront/ALB CSP headers. | S3 Public Access Block `ALL` / GCS `PAP=enforced` + `UBLA=true`; OAC SigV4 (no `s3:ListBucket`) / LB Service Agent IAM; default `SSE-S3` `$0` (`AES-256`) or optional CMK `SSE-KMS` (`$1/mo`) + versioning. | `trivy config` / `tflint` on TF PRs; daily `terraform plan -detailed-exitcode` drift cron. | Lock bucket policy immediately; rotate state-exposed creds; invalidate CDN cache. | `NOT RUN` |
+| **T-13** | **Publicly Exposed Databases** | Phase 7 RO DB / Redis *(Deferred)* | DB/Redis bound to `0.0.0.0/0` or accepting plaintext/default creds. | Private VPC subnets only (`publicly_accessible=false`); SG ingress strictly from backend SG; mandatory TLS (`verify-full` / `rediss://`); Secret Manager creds. | TF `trivy config` check; cloud posture alert on open `5432`/`6379`. | Remove public SG/IP immediately; rotate DB/Redis creds; audit DB logs. | `NOT RUN` *(Deferred)* |
+| **T-14** | **Container CVEs** | CI Parity & Phase 7 Backend | Vulnerable OS/Python/Nginx library exploited at runtime. | Multi-stage hardened non-root `python:3.14-slim-trixie` (`apt` lists purged) / `nginx-unprivileged` pinned `@sha256` (or `distroless/cc-debian13` + matched Python `3.14` runtime); Trivy `HIGH,CRITICAL` CI fail gate. | Scheduled weekly Trivy image rescan + Dependabot/Renovate digest PRs. | Rebuild patched `@sha256` base; deploy new immutable digest within Patch SLA. | `NOT RUN` |
+| **T-15** | **Supply-Chain Attacks** | npm/PyPI, Actions, Base Images | Poisoned transitive dep, compromised `@tag` Action, or tampered image layer. | 40-char SHA Actions; `pnpm --frozen-lockfile`/`uv --locked`; `>=7d` release cooldown; `@sha256` digests; CycloneDX SBOM + keyless **Cosign** OIDC signing. | `osv-scanner`, `trivy fs`, SBOM diff audit, SRI hashes on static bundles. | Pin clean lockfile/SHA; revoke CI tokens; purge CDN cache; atomic rollback. | `NOT RUN` |
+| **T-16** | **Insecure GitHub Actions** | `.github/workflows/*.yml` | `pull_request_target` fork checkout or `${{ github.event.*.title }}` shell injection. | Top-level `permissions: {}`; `persist-credentials: false`; fork PRs zero OIDC/secrets; pass untrusted inputs via `env:` only. | `actionlint` + Semgrep GHA rules + CODEOWNERS review on workflows. | Disable compromised workflow; cancel runs; rotate any exposed environment tokens. | `NOT RUN` |
+| **T-17** | **K8s / Container Privilege Escalation** | Phase 7 ECS / Cloud Run / Optional K8s | Container runs `root`, writable rootfs, `privileged: true`, or mounts host paths. | `runAsNonRoot: true` (`UID 10001`/`65532`), `readOnlyRootFilesystem: true`, `allowPrivilegeEscalation: false`, `cap_drop: ["ALL"]`, PSS `restricted`, `automountServiceAccountToken: false`. | `trivy config` / `kubeconform` manifest gate; runtime anomaly alerts. | Terminate container/pod; deploy hardened manifest digest. | `NOT RUN` *(Deferred)* |
+| **T-18** | **Insecure Secrets Storage** | Secret Manager, TF state, Dockerfiles | Secret baked into `Dockerfile` `ARG`/`ENV`, Git, or unencrypted state. | Cloud Secret Manager runtime injection only; encrypted TF state; zero `ENV`/`ARG` secrets. | `gitleaks`, Hadolint, `trivy` secret layer scan. | Rotate secret; rebuild image cleanly; update Secret Manager version. | `NOT RUN` |
+| **T-19** | **SSRF (Cloud Metadata & Internal Net)** | Phase 7 FastAPI / MCP *(Deferred)* | Query/tool hits `169.254.169.254`, `169.254.170.2`, or RFC1918 subnets. | Zero URL-fetch Copilot tools; IMDSv2 (`hop_limit=1` or disabled); VPC egress SG + K8s `NetworkPolicy` blocking RFC1918/loopback/`169.254.0.0/16`; app IP check; no redirects. | VPC Flow Logs / egress denial alerts; `SEC-17` test suite. | Block egress CIDR; rotate workload creds; enable kill switch. | `NOT RUN` *(Deferred)* |
+| **T-20** | **Network Exposure & Lateral Movement** | Edge CDN -> Origin; Phase 7 VPC | Origin hit directly bypassing CloudFront/ALB CSP/WAF headers, or lateral pod traffic. | S3 OAC / GCS LB IAM blocks direct origin; ALB/Cloud Run behind exact `Origin` CORS + `TrustedHostMiddleware`; default-deny K8s `NetworkPolicy`. | Periodic direct-origin `curl` check; VPC Flow Logs. | Lock origin policy/SG; tighten WAF rules. | `NOT RUN` |
+| **T-21** | **DoS & Wallet Exhaustion (EDoS)** | Edge CDN; Phase 7 Copilot/Contact | Traffic burst spikes CDN egress or drains LLM/email billing. | CloudFront 1 TB caching (`immutable` `/assets/*`); optional emergency/Phase 7 WAF rate rules (`$5+/mo`); Phase 7 `8 KB` body cap, trusted-proxy IP limiter, upstream cancel on disconnect, daily spend breaker + Cloud Run `--max-instances=3`. | Edge `429`/`5xx` alarms; Cloud Billing alerts at `50%`, `80%`, `100%`. | Attach/tighten WAF rate rules; trip `COPILOT_ENABLED=false` (local search fallback). | `NOT RUN` |
+| **T-22** | **Sensitive Logging Leakage** | CloudWatch / Cloud Logging / CDN | Emails, Turnstile tokens, `Authorization` headers, or CRLF lines logged. | Structured JSON allowlist serializer (`X-Request-ID`, status, latency); strip `\r`/`\n`/ANSI; KMS-encrypted 30–90 day log retention; omit query strings/IP PII where unneeded. | Staging log-pattern DLP audit; `SEC-22`/`SEC-23` negative log assertions. | Purge affected log stream; patch serializer; rotate inadvertently logged token. | `NOT RUN` |
+
+---
+
+## 2. Monitoring, Audit Trails, Backup/RPO/RTO & Patch SLAs
+
+- **Audit Logs:** AWS multi-region **CloudTrail** (`enable_log_file_validation = true`, tamper-resistant S3 log bucket) or GCP **Cloud Audit Logs** (Admin Activity + Data Access on IAM, Secret Manager, Cloud Run, GCS state).
+- **Monitoring & Alerts:** Edge `4xx`/`5xx` > 2% alarms, TLS cert `< 14d` expiry check, synthetic 15-min header-parity monitor (verifying CSP/HSTS/`nosniff`), and AWS Budgets / GCP Billing alerts (`$5`, `$15`, `$25`).
+- **Backup & Recovery Objectives:**
+  - **V1 Static Frontend (Releases 1–4):** **`RPO = N/A`** (zero runtime DB/state; Git + release tags hold full source of truth), **`RTO <= 5 minutes`** via S3/CloudFront or CDN rollback. Terraform remote state versioning gives IaC state `RPO = 0` per apply (`RTO <= 15 min`).
+  - **Phase 7+ Optional DB *(Deferred)*:** Automated daily encrypted snapshots + PITR WAL logs (`RPO <= 15 min` PITR / `<= 24h` snapshot, **`RTO <= 30 min`**), validated via quarterly restore drills (`NOT RUN`).
+- **Security Patch SLA:** **Critical (`CVSS 9.0–10.0` / active exploit):** `<= 24h` | **High (`7.0–8.9`):** `<= 7d` | **Medium (`4.0–6.9`):** `<= 30d` | **Low (`0.1–3.9`):** `<= 90d`.
+
+---
+
+## 3. Documented vs. Tested Controls Ledger
+
+| Control Area | Documented Specification | Execution / Verification Status |
+| --- | --- | --- |
+| Static Header Parity (`CloudFront ResponseHeadersPolicy` / `GCS ALB` / `Nginx`) | [CLOUD_ARCHITECTURE.md](./CLOUD_ARCHITECTURE.md), [DOCKER_ARCHITECTURE.md](./DOCKER_ARCHITECTURE.md) | **`NOT RUN - Phase 0`** |
+| CI Scanners (`gitleaks`, `Semgrep`, `Bandit`, `OSV-Scanner`, `Trivy`, `Cosign`, `SBOM`) | [CI_CD_ARCHITECTURE.md](./CI_CD_ARCHITECTURE.md) | **`NOT RUN - Phase 0`** |
+| OIDC / WIF Auth, Terraform Split Roles, CloudTrail / Audit Logs, DR Drills | [SECRETS_AND_IDENTITY_MANAGEMENT.md](./SECRETS_AND_IDENTITY_MANAGEMENT.md), [DEPLOYMENT_RUNBOOK.md](./DEPLOYMENT_RUNBOOK.md) | **`NOT RUN - Phase 0`** |

@@ -1,0 +1,59 @@
+# Dependencies & Package Manager State
+node_modules/
+.pnpm-store/
+
+# Build & Prerender Outputs
+dist/
+dist-ssr/
+.vite/
+
+# Environment Files & Secrets (Keep sanitized examples trackable at all depths)
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Private Keys, Certificates & Sensitive IaC State
+*.pem
+*.key
+*.p12
+*.pfx
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+.terraform/
+
+# Test, Coverage & Lint Caches
+coverage/
+playwright-report/
+test-results/
+blob-report/
+.eslintcache
+*.tsbuildinfo
+
+# Python / Phase 7 Deferred Hygiene
+.venv/
+__pycache__/
+*.py[cod]
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# IDE & Editor Caches (Keep shared workspace settings trackable)
+.vscode/*
+!.vscode/settings.json
+.idea/
+*.iml
+*.swp
+*.swo
+*~
+
+# OS Clutter
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini

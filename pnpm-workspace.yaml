@@ -1,0 +1,6 @@
+saveExact: true
+strictPeerDependencies: true
+autoInstallPeers: false
+minimumReleaseAge: 10080
+allowBuilds: {}
+engineStrict: true
