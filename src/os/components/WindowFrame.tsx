@@ -270,40 +270,50 @@ export function WindowFrame({
             isActive ? 'bg-[#EFE8D8]' : 'bg-[#E5DEC9]'
           }`}
         >
-          <div className="group flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={`Close ${windowLabel}`}
-              title={`Close ${windowLabel}`}
-              className="inline-flex h-7 w-7 lg:h-5 lg:w-5 items-center justify-center rounded-full border border-[#2B2723]/75 bg-[#E06C5A] text-[10px] font-bold text-[#1D1E1C] transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
-            >
-              <span aria-hidden="true" className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-                ×
-              </span>
-            </button>
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={onMinimize}
-              aria-label={`Minimize ${windowLabel}`}
-              title={`Minimize ${windowLabel}`}
-              className="inline-flex h-7 w-7 lg:h-5 lg:w-5 items-center justify-center rounded-full border border-[#2B2723]/75 bg-[#E6B85C] text-[10px] font-bold text-[#1D1E1C] transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
+              aria-label="Back to Mobile Home"
+              className="inline-flex min-h-[32px] items-center rounded-[5px] border border-[#2B2723]/55 bg-[var(--color-surface-paper)] px-2 font-mono text-xs font-bold text-[var(--color-ink-primary)] md:hidden"
             >
-              <span aria-hidden="true" className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-                −
-              </span>
+              ← Home
             </button>
-            <button
-              type="button"
-              onClick={onToggleMaximize}
-              aria-label={`${instance.mode === 'maximized' ? 'Restore' : 'Maximize'} ${windowLabel}`}
-              title={instance.mode === 'maximized' ? 'Restore window' : 'Maximize window'}
-              className="hidden md:inline-flex h-7 w-7 lg:h-5 lg:w-5 items-center justify-center rounded-full border border-[#2B2723]/75 bg-[#6EA379] text-[10px] font-bold text-[#1D1E1C] transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
-            >
-              <span aria-hidden="true" className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-                +
-              </span>
-            </button>
+            <div className="group hidden md:flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={`Close ${windowLabel}`}
+                title={`Close ${windowLabel}`}
+                className="inline-flex h-7 w-7 lg:h-5 lg:w-5 items-center justify-center rounded-full border border-[#2B2723]/75 bg-[#E06C5A] text-[10px] font-bold text-[#1D1E1C] transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
+              >
+                <span aria-hidden="true" className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                  ×
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={onMinimize}
+                aria-label={`Minimize ${windowLabel}`}
+                title={`Minimize ${windowLabel}`}
+                className="inline-flex h-7 w-7 lg:h-5 lg:w-5 items-center justify-center rounded-full border border-[#2B2723]/75 bg-[#E6B85C] text-[10px] font-bold text-[#1D1E1C] transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
+              >
+                <span aria-hidden="true" className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                  −
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={onToggleMaximize}
+                aria-label={`${instance.mode === 'maximized' ? 'Restore' : 'Maximize'} ${windowLabel}`}
+                title={instance.mode === 'maximized' ? 'Restore window' : 'Maximize window'}
+                className="inline-flex h-7 w-7 lg:h-5 lg:w-5 items-center justify-center rounded-full border border-[#2B2723]/75 bg-[#6EA379] text-[10px] font-bold text-[#1D1E1C] transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
+              >
+                <span aria-hidden="true" className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                  +
+                </span>
+              </button>
+            </div>
           </div>
 
           <h2
@@ -319,8 +329,16 @@ export function WindowFrame({
                 <IntegrityBadge tier={descriptor.integrityTier} />
               </span>
             ) : (
-              <span className="w-8" aria-hidden="true" />
+              <span className="hidden md:inline-block w-8" aria-hidden="true" />
             )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={`Close ${windowLabel} sheet`}
+              className="inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-[5px] border border-[#2B2723]/55 bg-[var(--color-surface-paper)] font-mono text-xs font-bold text-[var(--color-ink-primary)] md:hidden"
+            >
+              ×
+            </button>
           </div>
         </div>
 

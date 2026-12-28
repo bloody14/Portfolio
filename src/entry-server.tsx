@@ -6,6 +6,13 @@ import { AboutApp } from './apps/about/AboutApp.tsx';
 import { ProjectsApp } from './apps/projects/ProjectsApp.tsx';
 import { ResumeApp } from './apps/resume/ResumeApp.tsx';
 import { TerminalApp } from './apps/terminal/TerminalApp.tsx';
+import { PersonalApp } from './apps/personal/PersonalApp.tsx';
+import {
+  AgentLabApp,
+  BackendStudioApp,
+  LlmStudioApp,
+  RagStudioApp
+} from './apps/labs/StudioScaffoldApp.tsx';
 import type { AppId } from './data/verified/types.ts';
 
 const SYNC_SERVER_COMPONENTS: Readonly<Record<AppId, NonNullable<AppComponentMap[AppId]>>> = {
@@ -13,11 +20,11 @@ const SYNC_SERVER_COMPONENTS: Readonly<Record<AppId, NonNullable<AppComponentMap
   projects: ProjectsApp,
   resume: ResumeApp,
   terminal: TerminalApp,
-  'backend-studio': ProjectsApp,
-  'system-design': ProjectsApp,
-  'rag-lab': ProjectsApp,
-  'agent-mcp-studio': ProjectsApp,
-  'llm-studio': ProjectsApp
+  'backend-studio': BackendStudioApp,
+  'rag-lab': RagStudioApp,
+  'agent-mcp-studio': AgentLabApp,
+  'llm-studio': LlmStudioApp,
+  personal: PersonalApp
 };
 
 export function renderRoute(ssgRoute: string): string {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { APP_DESCRIPTORS } from '../registry.ts';
 import type { WindowInstance } from '../store/useWindowStore.ts';
-import type { WallpaperTheme } from '../store/usePreferencesStore.ts';
+import { WALLPAPER_OPTIONS, type WallpaperTheme } from '../store/usePreferencesStore.ts';
 import { PORTFOLIO_FOUNDATION } from '../../data/verified/shell.ts';
 import type { AppId } from '../../data/verified/types.ts';
 import { BatteryStatusIcon, SearchGlyphIcon, WifiStatusIcon } from '../../components/icons/OsIcons.tsx';
@@ -16,19 +16,15 @@ export interface TopMenuBarProps {
   readonly activeWindowId: AppId | null;
   readonly onToggleReducedMotion: () => void;
   readonly onSelectWallpaper: (theme: WallpaperTheme) => void;
+  readonly onOpenSettings: () => void;
   readonly onOpenApp: (id: AppId) => void;
   readonly onFocusApp: (id: AppId) => void;
   readonly onMinimizeAll: () => void;
   readonly onResetWorkspace: () => void;
+  readonly onReopenWelcome: () => void;
   readonly onOpenQuickLauncher: () => void;
   readonly onOpenContact: () => void;
 }
-
-const WALLPAPER_OPTIONS: readonly { readonly id: WallpaperTheme; readonly label: string }[] = [
-  { id: 'horizon', label: 'Horizon Slate (Default)' },
-  { id: 'parchment', label: 'Warm Parchment Grid' },
-  { id: 'dusk', label: 'Dusk Cosmic Gradient' }
-];
 
 export function TopMenuBar({
   clockLabel,
@@ -38,10 +34,12 @@ export function TopMenuBar({
   activeWindowId,
   onToggleReducedMotion,
   onSelectWallpaper,
+  onOpenSettings,
   onOpenApp,
   onFocusApp,
   onMinimizeAll,
   onResetWorkspace,
+  onReopenWelcome,
   onOpenQuickLauncher,
   onOpenContact
 }: TopMenuBarProps) {
@@ -81,7 +79,7 @@ export function TopMenuBar({
       void document.exitFullscreen?.();
     } else {
       void document.documentElement.requestFullscreen?.().catch(() => {
-        // Fullscreen may be declined by embed/browser policy
+        // Ignore if browser policy denies fullscreen
       });
     }
   };
@@ -122,9 +120,9 @@ export function TopMenuBar({
               <div
                 role="menu"
                 aria-label="Applications Menu"
-                className="absolute top-full left-0 z-[800] mt-1.5 w-60 rounded-[var(--radius-control)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-1.5 shadow-[var(--shadow-hard-md)]"
+                className="absolute top-full left-0 z-[800] mt-1.5 w-64 rounded-[var(--radius-control)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-1.5 shadow-[var(--shadow-hard-md)]"
               >
-                {APP_DESCRIPTORS.slice(0, 4).map((app) => (
+                {APP_DESCRIPTORS.map((app) => (
                   <button
                     key={app.id}
                     type="button"
@@ -133,31 +131,16 @@ export function TopMenuBar({
                       onOpenApp(app.id);
                       setOpenMenu(null);
                     }}
-                    className="flex w-full items-center justify-between rounded-[4px] px-2.5 py-1.5 text-left text-xs font-semibold text-[var(--color-ink-primary)] hover:bg-[var(--color-teal-tint)]"
+                    className="flex w-full items-center justify-between gap-2 rounded-[4px] px-2.5 py-1.5 text-left text-xs font-semibold text-[var(--color-ink-primary)] hover:bg-[var(--color-teal-tint)]"
                   >
                     <span>{app.label}</span>
-                    <span className="font-mono text-[11px] font-normal text-[var(--color-ink-secondary)]">
-                      Release 1
+                    <span className="font-mono text-[10px] font-medium uppercase text-[var(--color-ink-secondary)]">
+                      {app.shortcutCategory === 'core'
+                        ? 'Core'
+                        : app.shortcutCategory === 'personal'
+                          ? 'Personal'
+                          : 'AI/Sys'}
                     </span>
-                  </button>
-                ))}
-                <div className="my-1 border-t border-[var(--color-border-subtle)]" />
-                <p className="px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wide text-[var(--color-ink-secondary)]">
-                  Studios (Planned)
-                </p>
-                {APP_DESCRIPTORS.slice(4).map((app) => (
-                  <button
-                    key={app.id}
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      onOpenApp(app.id);
-                      setOpenMenu(null);
-                    }}
-                    className="flex w-full items-center justify-between rounded-[4px] px-2.5 py-1.5 text-left text-xs font-medium text-[var(--color-ink-primary)] hover:bg-[var(--color-surface-beige)]"
-                  >
-                    <span>{app.label}</span>
-                    <span className="font-mono text-[11px] text-[var(--color-ink-secondary)]">Open</span>
                   </button>
                 ))}
               </div>
@@ -242,7 +225,7 @@ export function TopMenuBar({
               <div
                 role="menu"
                 aria-label="Wallpaper Theme Menu"
-                className="absolute top-full left-0 z-[800] mt-1.5 w-56 rounded-[var(--radius-control)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-1.5 shadow-[var(--shadow-hard-md)]"
+                className="absolute top-full left-0 z-[800] mt-1.5 w-60 rounded-[var(--radius-control)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-1.5 shadow-[var(--shadow-hard-md)]"
               >
                 {WALLPAPER_OPTIONS.map((opt) => (
                   <button
@@ -264,6 +247,18 @@ export function TopMenuBar({
                     {wallpaperTheme === opt.id ? <span aria-hidden="true">✓</span> : null}
                   </button>
                 ))}
+                <div className="my-1 border-t border-[var(--color-border-subtle)]" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    onOpenSettings();
+                    setOpenMenu(null);
+                  }}
+                  className="block w-full rounded-[4px] px-2.5 py-1.5 text-left text-xs font-bold text-[var(--color-teal-primary)] hover:bg-[var(--color-surface-beige)]"
+                >
+                  Open Wallpaper Settings…
+                </button>
               </div>
             ) : null}
           </div>
@@ -285,9 +280,20 @@ export function TopMenuBar({
                 className="absolute top-full left-0 z-[800] mt-1.5 w-64 rounded-[var(--radius-control)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-2 shadow-[var(--shadow-hard-md)]"
               >
                 <p className="px-2 py-1 text-xs font-normal text-[var(--color-ink-secondary)]">
-                  Drag windows by their title bar, resize corners, or press Ctrl/Cmd+K for quick app search.
+                  Click desktop folders or dock icons to open windows, drag titlebars, or use Ctrl/Cmd+K Search.
                 </p>
                 <div className="my-1 border-t border-[var(--color-border-subtle)]" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    onReopenWelcome();
+                    setOpenMenu(null);
+                  }}
+                  className="block w-full rounded-[4px] px-2 py-1.5 text-left text-xs font-semibold text-[var(--color-ink-primary)] hover:bg-[var(--color-teal-tint)]"
+                >
+                  Show Welcome Guide
+                </button>
                 <button
                   type="button"
                   role="menuitem"
@@ -324,9 +330,20 @@ export function TopMenuBar({
 
         <button
           type="button"
+          onClick={onOpenSettings}
+          aria-label="Open Wallpaper & Settings"
+          title="Wallpapers & Display Settings"
+          className="rounded-[5px] border border-[var(--color-border-strong)]/40 bg-[var(--color-surface-paper)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--color-ink-primary)] hover:bg-[var(--color-teal-tint)]"
+        >
+          <span className="sm:hidden">Theme</span>
+          <span className="hidden sm:inline">Settings</span>
+        </button>
+
+        <button
+          type="button"
           onClick={onToggleReducedMotion}
           aria-pressed={reducedMotionOverride}
-          className="rounded-[5px] border border-[var(--color-border-strong)]/40 bg-[var(--color-surface-paper)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--color-ink-primary)] hover:bg-[var(--color-teal-tint)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
+          className="hidden sm:inline-flex rounded-[5px] border border-[var(--color-border-strong)]/40 bg-[var(--color-surface-paper)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--color-ink-primary)] hover:bg-[var(--color-teal-tint)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
         >
           Motion: {reducedMotionOverride ? 'Reduced' : 'Auto'}
         </button>

@@ -17,10 +17,11 @@ export const ROUTE_TO_APP_MAP: ReadonlyMap<string, AppId> = new Map<string, AppI
   ['/resume', 'resume'],
   ['/terminal', 'terminal'],
   ['/labs/backend', 'backend-studio'],
-  ['/labs/system-design', 'system-design'],
+  ['/labs/system-design', 'backend-studio'],
   ['/labs/rag', 'rag-lab'],
   ['/labs/agents-mcp', 'agent-mcp-studio'],
   ['/labs/llm', 'llm-studio'],
+  ['/personal', 'personal'],
   ['/404', 'about']
 ]);
 

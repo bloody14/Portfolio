@@ -52,6 +52,53 @@ export function DesktopWallpaper({ theme }: DesktopWallpaperProps) {
     );
   }
 
+  if (theme === 'sage') {
+    return (
+      <div
+        aria-hidden="true"
+        className="os-wallpaper-sage pointer-events-none absolute inset-0 z-0 overflow-hidden"
+      >
+        <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" className="h-full w-full">
+          <defs>
+            <linearGradient id="sageSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#E6F0E6" />
+              <stop offset="50%" stopColor="#BCD3BE" />
+              <stop offset="100%" stopColor="#8CAE91" />
+            </linearGradient>
+          </defs>
+          <rect width="1440" height="900" fill="url(#sageSky)" />
+          <path d="M0 300 C280 230, 560 320, 880 250 C1150 190, 1320 270, 1440 230 L1440 900 L0 900 Z" fill="#A6C2AA" />
+          <path d="M0 470 C310 410, 590 500, 910 435 C1180 385, 1330 460, 1440 420 L1440 900 L0 900 Z" fill="#769A7E" />
+          <path d="M0 640 C360 580, 690 675, 1060 605 C1270 570, 1370 615, 1440 595 L1440 900 L0 900 Z" fill="#517259" />
+        </svg>
+      </div>
+    );
+  }
+
+  if (theme === 'terracotta') {
+    return (
+      <div
+        aria-hidden="true"
+        className="os-wallpaper-terracotta pointer-events-none absolute inset-0 z-0 overflow-hidden"
+      >
+        <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" className="h-full w-full">
+          <defs>
+            <linearGradient id="terraSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#F6E8D4" />
+              <stop offset="50%" stopColor="#E9C29B" />
+              <stop offset="100%" stopColor="#D28F6C" />
+            </linearGradient>
+          </defs>
+          <rect width="1440" height="900" fill="url(#terraSky)" />
+          <circle cx="1120" cy="180" r="64" fill="#FAF0DE" fillOpacity="0.6" />
+          <path d="M0 360 C270 300, 540 390, 860 325 C1140 270, 1310 345, 1440 315 L1440 900 L0 900 Z" fill="#D59A73" />
+          <path d="M0 530 C320 470, 640 560, 960 495 C1210 445, 1350 515, 1440 485 L1440 900 L0 900 Z" fill="#B96F53" />
+          <path d="M0 700 C390 645, 760 725, 1140 665 C1310 640, 1390 675, 1440 655 L1440 900 L0 900 Z" fill="#8C4838" />
+        </svg>
+      </div>
+    );
+  }
+
   return (
     <div
       aria-hidden="true"
@@ -82,7 +129,6 @@ export function DesktopWallpaper({ theme }: DesktopWallpaperProps) {
           </linearGradient>
         </defs>
         <rect width="1440" height="900" fill="url(#skyWash)" />
-
         <path
           d="M0 240 C220 180, 440 280, 740 220 C1020 165, 1240 250, 1440 205 L1440 900 L0 900 Z"
           fill="#C2D5E6"

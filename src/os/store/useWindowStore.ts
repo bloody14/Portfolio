@@ -38,6 +38,7 @@ export interface WindowManagerState {
   readonly workspace: WorkspaceDimensions;
   readonly isContactOpen: boolean;
   readonly isQuickLauncherOpen: boolean;
+  readonly isSettingsOpen: boolean;
   readonly selectedProjectSlug: string | null;
   readonly openApp: (id: AppId, title?: string, projectSlug?: string | null) => void;
   readonly focusApp: (id: AppId) => void;
@@ -52,6 +53,8 @@ export interface WindowManagerState {
   readonly closeContactModal: () => void;
   readonly openQuickLauncher: () => void;
   readonly closeQuickLauncher: () => void;
+  readonly openSettingsModal: () => void;
+  readonly closeSettingsModal: () => void;
 }
 
 const DEFAULT_MIN_WIDTH = 360;
@@ -78,20 +81,56 @@ export function clampWindowBounds(
   bounds: WindowBounds,
   workspace: WorkspaceDimensions,
   minWidth = DEFAULT_MIN_WIDTH,
-  minHeight = DEFAULT_MIN_HEIGHT
+  minHeight = DEFAULT_MIN_HEIGHT,
+  fitInside = false
 ): WindowBounds {
   const effectiveMinW = Math.min(minWidth, Math.max(240, workspace.width - 16));
   const effectiveMinH = Math.min(minHeight, Math.max(200, workspace.height - DOCK_RESERVE_PX));
-  const clampedW = Math.round(Math.max(effectiveMinW, Math.min(bounds.width, workspace.width)));
+  const clampedW = Math.round(Math.max(effectiveMinW, Math.min(bounds.width, workspace.width - (fitInside ? 24 : 0))));
   const clampedH = Math.round(
     Math.max(effectiveMinH, Math.min(bounds.height, Math.max(effectiveMinH, workspace.height - DOCK_RESERVE_PX)))
   );
-  const maxX = Math.max(0, workspace.width - Math.min(MIN_VISIBLE_TITLEBAR_X, clampedW));
-  const minX = Math.min(0, -(clampedW - Math.min(MIN_VISIBLE_TITLEBAR_X, clampedW)));
+  const maxX = fitInside
+    ? Math.max(0, workspace.width - clampedW - 12)
+    : Math.max(0, workspace.width - Math.min(MIN_VISIBLE_TITLEBAR_X, clampedW));
+  const minX = fitInside ? 8 : Math.min(0, -(clampedW - Math.min(MIN_VISIBLE_TITLEBAR_X, clampedW)));
   const clampedX = Math.round(Math.max(minX, Math.min(bounds.x, maxX)));
   const maxY = Math.max(0, workspace.height - DOCK_RESERVE_PX - 44);
   const clampedY = Math.round(Math.max(0, Math.min(bounds.y, maxY)));
   return { x: clampedX, y: clampedY, width: clampedW, height: clampedH };
+}
+
+function buildResponsiveDesktopTriple(workspace: WorkspaceDimensions): {
+  about: WindowBounds;
+  terminal: WindowBounds;
+  projects: WindowBounds;
+} {
+  if (workspace.width >= 1160) {
+    return {
+      about: { x: 28, y: 40, width: 470, height: 435 },
+      terminal: { x: 528, y: 24, width: 515, height: 295 },
+      projects: { x: 618, y: 246, width: 465, height: 280 }
+    };
+  }
+  const leftW = Math.min(430, Math.max(360, Math.round(workspace.width * 0.45)));
+  const rightW = Math.min(450, Math.max(360, Math.round(workspace.width * 0.48)));
+  return {
+    about: clampWindowBounds({ x: 16, y: 22, width: leftW, height: 410 }, workspace, DEFAULT_MIN_WIDTH, DEFAULT_MIN_HEIGHT, true),
+    terminal: clampWindowBounds(
+      { x: Math.max(16, workspace.width - rightW - 16), y: 18, width: rightW, height: 270 },
+      workspace,
+      DEFAULT_MIN_WIDTH,
+      DEFAULT_MIN_HEIGHT,
+      true
+    ),
+    projects: clampWindowBounds(
+      { x: Math.max(16, workspace.width - rightW - 12), y: 230, width: rightW - 12, height: 265 },
+      workspace,
+      DEFAULT_MIN_WIDTH,
+      DEFAULT_MIN_HEIGHT,
+      true
+    )
+  };
 }
 
 export function normalizeZIndices(
@@ -235,6 +274,7 @@ function createWindowStateCreator(initialAppId: AppId = 'about', initialProjectS
     workspace: { width: 1200, height: 720 },
     isContactOpen: false,
     isQuickLauncherOpen: false,
+    isSettingsOpen: false,
     selectedProjectSlug: initialProjectSlug,
 
     openApp: (id, title, projectSlug) => {
@@ -422,9 +462,10 @@ function createWindowStateCreator(initialAppId: AppId = 'about', initialProjectS
           };
           continue;
         }
+        const fitBootWindow = win.openedAt <= 3 && width < 1160;
         reclamped[win.id] = {
           ...win,
-          bounds: clampWindowBounds(win.bounds, nextWorkspace, win.minWidth, win.minHeight)
+          bounds: clampWindowBounds(win.bounds, nextWorkspace, win.minWidth, win.minHeight, fitBootWindow)
         };
       }
       set({ workspace: nextWorkspace, windows: reclamped });
@@ -433,10 +474,19 @@ function createWindowStateCreator(initialAppId: AppId = 'about', initialProjectS
     resetWorkspace: () => {
       const state = get();
       const resetBoot = createInitialWindowState('about');
+      const responsive = buildResponsiveDesktopTriple(state.workspace);
       const clampedWindows: Partial<Record<AppId, WindowInstance>> = {};
       for (const win of Object.values(resetBoot.windows)) {
         if (win !== undefined) {
-          const clamped = clampWindowBounds(win.bounds, state.workspace, win.minWidth, win.minHeight);
+          const targetBounds =
+            win.id === 'about'
+              ? responsive.about
+              : win.id === 'terminal'
+                ? responsive.terminal
+                : win.id === 'projects'
+                  ? responsive.projects
+                  : win.bounds;
+          const clamped = clampWindowBounds(targetBounds, state.workspace, win.minWidth, win.minHeight, true);
           clampedWindows[win.id] = {
             ...win,
             bounds: clamped,
@@ -451,14 +501,17 @@ function createWindowStateCreator(initialAppId: AppId = 'about', initialProjectS
         nextZIndex: resetBoot.nextZIndex,
         isContactOpen: false,
         isQuickLauncherOpen: false,
+        isSettingsOpen: false,
         selectedProjectSlug: null
       });
     },
 
-    openContactModal: () => set({ isContactOpen: true, isQuickLauncherOpen: false }),
+    openContactModal: () => set({ isContactOpen: true, isQuickLauncherOpen: false, isSettingsOpen: false }),
     closeContactModal: () => set({ isContactOpen: false }),
-    openQuickLauncher: () => set({ isQuickLauncherOpen: true, isContactOpen: false }),
-    closeQuickLauncher: () => set({ isQuickLauncherOpen: false })
+    openQuickLauncher: () => set({ isQuickLauncherOpen: true, isContactOpen: false, isSettingsOpen: false }),
+    closeQuickLauncher: () => set({ isQuickLauncherOpen: false }),
+    openSettingsModal: () => set({ isSettingsOpen: true, isContactOpen: false, isQuickLauncherOpen: false }),
+    closeSettingsModal: () => set({ isSettingsOpen: false })
   });
 }
 

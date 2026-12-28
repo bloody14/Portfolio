@@ -32,15 +32,18 @@ const OPEN_ALIASES: ReadonlyMap<string, AppId> = Object.freeze(
     ['terminal', 'terminal'],
     ['backend', 'backend-studio'],
     ['backend-studio', 'backend-studio'],
-    ['sysdesign', 'system-design'],
-    ['system-design', 'system-design'],
+    ['sysdesign', 'backend-studio'],
+    ['system-design', 'backend-studio'],
     ['rag', 'rag-lab'],
     ['rag-lab', 'rag-lab'],
     ['agents', 'agent-mcp-studio'],
     ['mcp', 'agent-mcp-studio'],
     ['agent-mcp-studio', 'agent-mcp-studio'],
     ['llm', 'llm-studio'],
-    ['llm-studio', 'llm-studio']
+    ['llm-studio', 'llm-studio'],
+    ['personal', 'personal'],
+    ['games', 'personal'],
+    ['music', 'personal']
   ])
 );
 

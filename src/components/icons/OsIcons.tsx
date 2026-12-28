@@ -132,14 +132,17 @@ export function AppGlyphIcon({
           <rect x="6.5" y="17" width="15" height="4" rx="1.2" fill="#DDE8DD" stroke="#2B2723" strokeWidth="1.4" />
         </svg>
       );
-    case 'system-design':
+    case 'personal':
       return (
         <svg viewBox="0 0 28 28" fill="none" aria-hidden="true" className={className}>
-          <rect x="3" y="3" width="22" height="22" rx="5" fill="#DDE8DD" stroke="#2B2723" strokeWidth="1.8" />
-          <rect x="6.5" y="6.5" width="6" height="5" rx="1" fill="#6BA6AB" stroke="#2B2723" strokeWidth="1.4" />
-          <rect x="15.5" y="6.5" width="6" height="5" rx="1" fill="#E6B85C" stroke="#2B2723" strokeWidth="1.4" />
-          <rect x="11" y="16.5" width="6" height="5" rx="1" fill="#FAF6ED" stroke="#2B2723" strokeWidth="1.4" />
-          <path d="M9.5 11.5V14H18.5V11.5M14 14V16.5" stroke="#2B2723" strokeWidth="1.4" />
+          <rect x="3" y="3" width="22" height="22" rx="5" fill="#F7E8C4" stroke="#2B2723" strokeWidth="1.8" />
+          <path
+            d="M14 20.5C14 20.5 7.5 16.5 7.5 11.7C7.5 9.6 9.1 8 11.1 8C12.4 8 13.4 8.7 14 9.7C14.6 8.7 15.6 8 16.9 8C18.9 8 20.5 9.6 20.5 11.7C20.5 16.5 14 20.5 14 20.5Z"
+            fill="#C95B48"
+            stroke="#2B2723"
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+          />
         </svg>
       );
     case 'rag-lab':

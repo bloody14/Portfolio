@@ -4,10 +4,10 @@ export type AppId =
   | 'resume'
   | 'terminal'
   | 'backend-studio'
-  | 'system-design'
   | 'rag-lab'
   | 'agent-mcp-studio'
-  | 'llm-studio';
+  | 'llm-studio'
+  | 'personal';
 
 export type RecordStatus = 'draft' | 'pending_verification' | 'verified';
 

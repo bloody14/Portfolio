@@ -16,9 +16,11 @@ import { FloatingDock } from './FloatingDock.tsx';
 import { WindowFrame } from './WindowFrame.tsx';
 import { QuickLauncher } from './QuickLauncher.tsx';
 import { ContactModal } from './ContactModal.tsx';
-import { AppGlyphIcon, ContactMailIcon } from '../../components/icons/OsIcons.tsx';
+import { SettingsModal } from './SettingsModal.tsx';
+import { AppGlyphIcon, ContactMailIcon, DottedPortraitPlaceholder } from '../../components/icons/OsIcons.tsx';
 import { resolveAppFromRoute } from '../../lib/urlSafety.ts';
 import { PORTFOLIO_FOUNDATION } from '../../data/verified/shell.ts';
+import { OWNER_PROFILE_CONFIG } from '../../data/verified/profile.ts';
 import type { AppId } from '../../data/verified/types.ts';
 
 export interface WorkspaceShellProps {
@@ -42,6 +44,7 @@ export function WorkspaceShell({
   const workspace = useStore(store, (s) => s.workspace);
   const isContactOpen = useStore(store, (s) => s.isContactOpen);
   const isQuickLauncherOpen = useStore(store, (s) => s.isQuickLauncherOpen);
+  const isSettingsOpen = useStore(store, (s) => s.isSettingsOpen);
 
   const openAppInStore = useStore(store, (s) => s.openApp);
   const focusAppInStore = useStore(store, (s) => s.focusApp);
@@ -56,11 +59,18 @@ export function WorkspaceShell({
   const closeContactModal = useStore(store, (s) => s.closeContactModal);
   const openQuickLauncher = useStore(store, (s) => s.openQuickLauncher);
   const closeQuickLauncher = useStore(store, (s) => s.closeQuickLauncher);
+  const openSettingsModal = useStore(store, (s) => s.openSettingsModal);
+  const closeSettingsModal = useStore(store, (s) => s.closeSettingsModal);
 
   const reducedMotionOverride = usePreferencesStore((state) => state.reducedMotionOverride);
   const wallpaperTheme = usePreferencesStore((state) => state.wallpaperTheme);
+  const welcomeDismissed = usePreferencesStore((state) => state.welcomeDismissed);
+  const hydratedFromStorage = usePreferencesStore((state) => state.hydratedFromStorage);
   const toggleReducedMotion = usePreferencesStore((state) => state.toggleReducedMotion);
   const setWallpaperTheme = usePreferencesStore((state) => state.setWallpaperTheme);
+  const resetWallpaperTheme = usePreferencesStore((state) => state.resetWallpaperTheme);
+  const dismissWelcome = usePreferencesStore((state) => state.dismissWelcome);
+  const reopenWelcome = usePreferencesStore((state) => state.reopenWelcome);
   const hydratePreferences = usePreferencesStore((state) => state.hydratePreferences);
 
   const [clockLabel, setClockLabel] = useState<string>('--:--');
@@ -68,6 +78,7 @@ export function WorkspaceShell({
   const [loadedComponents, setLoadedComponents] = useState<AppComponentMap>(() => routeComponents);
   const loadedRef = useRef<AppComponentMap>(loadedComponents);
   const desktopCanvasRef = useRef<HTMLDivElement | null>(null);
+  const mobileBootHandledRef = useRef<boolean>(false);
 
   useEffect(() => {
     loadedRef.current = loadedComponents;
@@ -126,6 +137,12 @@ export function WorkspaceShell({
 
   useEffect(() => {
     hydratePreferences();
+    if (!mobileBootHandledRef.current) {
+      mobileBootHandledRef.current = true;
+      if (typeof window !== 'undefined' && window.innerWidth < 768 && initialAppId === 'about') {
+        minimizeAllInStore();
+      }
+    }
     const updateClock = () => {
       const now = new Date();
       setClockLabel(now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }));
@@ -133,7 +150,7 @@ export function WorkspaceShell({
     updateClock();
     const intervalId = window.setInterval(updateClock, 30000);
     return () => window.clearInterval(intervalId);
-  }, [hydratePreferences]);
+  }, [hydratePreferences, initialAppId, minimizeAllInStore]);
 
   useEffect(() => {
     const el = desktopCanvasRef.current;
@@ -180,6 +197,8 @@ export function WorkspaceShell({
     .filter((win): win is WindowInstance => win !== undefined)
     .sort((a, b) => a.openedAt - b.openedAt);
 
+  const showWelcome = hydratedFromStorage && !welcomeDismissed;
+
   return (
     <WindowStoreContext.Provider value={store}>
       <MotionConfig reducedMotion={reducedMotionOverride ? 'always' : 'user'}>
@@ -217,6 +236,7 @@ export function WorkspaceShell({
                   setWallpaperTheme(theme);
                   setAnnouncement(`Wallpaper changed to ${theme}.`);
                 }}
+                onOpenSettings={openSettingsModal}
                 onOpenApp={handleOpenApp}
                 onFocusApp={focusAppInStore}
                 onMinimizeAll={() => {
@@ -227,6 +247,7 @@ export function WorkspaceShell({
                   resetWorkspace();
                   setAnnouncement('Desktop layout reset.');
                 }}
+                onReopenWelcome={reopenWelcome}
                 onOpenQuickLauncher={openQuickLauncher}
                 onOpenContact={openContactModal}
               />
@@ -250,48 +271,120 @@ export function WorkspaceShell({
                 >
                   {activeWindowId === null ? (
                     <section
-                      aria-label="Mobile Application Grid"
-                      className="os-scrollbar h-full overflow-y-auto p-4 pb-24 md:hidden"
+                      aria-label="Mobile Home Screen"
+                      className="os-scrollbar h-full overflow-y-auto p-3.5 pb-24 md:hidden"
                     >
-                      <p className="mb-3 inline-block rounded-[4px] border border-[#2B2723]/30 bg-[#FAF6ED]/90 px-2 py-0.5 font-mono text-xs font-bold uppercase tracking-wide text-[var(--color-teal-primary)]">
-                        {PORTFOLIO_FOUNDATION.tagline}
-                      </p>
-                      <div className="grid grid-cols-2 gap-3">
-                        {APP_DESCRIPTORS.slice(0, 4).map((app) => (
-                          <button
-                            key={app.id}
-                            type="button"
-                            onClick={() => handleOpenApp(app.id)}
-                            className="flex min-h-[96px] flex-col items-center justify-center gap-2 rounded-[var(--radius-window)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)]/95 p-3 shadow-[var(--shadow-hard-sm)] active:translate-y-0.5"
+                      <div className="space-y-3.5">
+                        <div className="rounded-[var(--radius-window)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)]/96 p-3.5 shadow-[var(--shadow-hard-sm)]">
+                          <div className="flex items-center gap-3">
+                            <div className="shrink-0 rounded-[8px] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] p-1">
+                              {OWNER_PROFILE_CONFIG.portraitSrc !== null ? (
+                                <img
+                                  src={OWNER_PROFILE_CONFIG.portraitSrc}
+                                  alt={OWNER_PROFILE_CONFIG.portraitAlt}
+                                  className="h-14 w-14 rounded-[6px] object-cover"
+                                />
+                              ) : (
+                                <DottedPortraitPlaceholder className="h-14 w-14" />
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <span className="inline-block rounded-full border border-[var(--color-border-strong)] bg-[var(--color-teal-tint)] px-2 py-0.5 font-mono text-[10px] font-bold text-[var(--color-ink-primary)]">
+                                AI & Backend Engineer
+                              </span>
+                              <h2 className="mt-1 truncate text-base font-bold text-[var(--color-ink-primary)]">
+                                {PORTFOLIO_FOUNDATION.productName}
+                              </h2>
+                              <p className="text-xs leading-snug text-[var(--color-ink-secondary)]">
+                                {OWNER_PROFILE_CONFIG.friendlyIntro}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+
+                        {showWelcome ? (
+                          <div
+                            role="region"
+                            aria-label="First Visit Guide"
+                            className="rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-ochre-tint)]/95 p-3 shadow-[1px_1px_0px_#2B2723]"
                           >
-                            <AppGlyphIcon appId={app.id} className="h-9 w-9" />
-                            <span className="font-sans text-xs font-bold text-[var(--color-ink-primary)]">
-                              {app.label}
+                            <div className="flex items-start justify-between gap-2">
+                              <p className="text-xs font-semibold text-[var(--color-ink-primary)]">
+                                Tap any app below to explore projects, AI labs, or Personal Corner. Use Home anytime to return here.
+                              </p>
+                              <button
+                                type="button"
+                                onClick={dismissWelcome}
+                                aria-label="Dismiss welcome guide"
+                                className="shrink-0 rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] px-2 py-0.5 font-mono text-[11px] font-bold"
+                              >
+                                Got it
+                              </button>
+                            </div>
+                          </div>
+                        ) : null}
+
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenApp('projects')}
+                            className="flex-1 min-w-[140px] rounded-[var(--radius-control)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-ochre-folder)] px-3 py-2 text-left font-sans text-xs font-bold text-[var(--color-ink-primary)] shadow-[var(--shadow-hard-sm)]"
+                          >
+                            Featured: Projects →
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenApp('rag-lab')}
+                            className="flex-1 min-w-[140px] rounded-[var(--radius-control)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-teal-tint)] px-3 py-2 text-left font-sans text-xs font-bold text-[var(--color-ink-primary)] shadow-[var(--shadow-hard-sm)]"
+                          >
+                            AI Studios →
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2.5">
+                          {APP_DESCRIPTORS.map((app) => (
+                            <button
+                              key={app.id}
+                              type="button"
+                              onClick={() => handleOpenApp(app.id)}
+                              className="flex min-h-[82px] flex-col items-center justify-center gap-1.5 rounded-[var(--radius-window)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)]/96 p-2 text-center shadow-[var(--shadow-hard-sm)] active:translate-y-0.5"
+                            >
+                              <AppGlyphIcon appId={app.id} className="h-8 w-8" />
+                              <span className="max-w-full truncate font-sans text-[11px] font-bold text-[var(--color-ink-primary)]">
+                                {app.label}
+                              </span>
+                            </button>
+                          ))}
+                          <button
+                            type="button"
+                            onClick={openContactModal}
+                            className="flex min-h-[82px] flex-col items-center justify-center gap-1.5 rounded-[var(--radius-window)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-beige)]/96 p-2 text-center shadow-[var(--shadow-hard-sm)]"
+                          >
+                            <ContactMailIcon className="h-8 w-8" />
+                            <span className="font-sans text-[11px] font-bold text-[var(--color-ink-primary)]">
+                              Contact
                             </span>
                           </button>
-                        ))}
-                        <button
-                          type="button"
-                          onClick={openContactModal}
-                          className="flex min-h-[96px] flex-col items-center justify-center gap-2 rounded-[var(--radius-window)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-beige)]/95 p-3 shadow-[var(--shadow-hard-sm)]"
-                        >
-                          <ContactMailIcon className="h-9 w-9" />
-                          <span className="font-sans text-xs font-bold text-[var(--color-ink-primary)]">
-                            Contact
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={openQuickLauncher}
-                          className="flex min-h-[96px] flex-col items-center justify-center gap-2 rounded-[var(--radius-window)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-beige)]/95 p-3 shadow-[var(--shadow-hard-sm)]"
-                        >
-                          <span className="font-sans text-xs font-bold text-[var(--color-ink-primary)]">
-                            All Studios
-                          </span>
-                          <span className="font-mono text-[11px] text-[var(--color-ink-secondary)]">
-                            Search / Open
-                          </span>
-                        </button>
+                          <button
+                            type="button"
+                            onClick={openSettingsModal}
+                            className="flex min-h-[82px] flex-col items-center justify-center gap-1.5 rounded-[var(--radius-window)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-beige)]/96 p-2 text-center shadow-[var(--shadow-hard-sm)]"
+                          >
+                            <svg viewBox="0 0 28 28" fill="none" aria-hidden="true" className="h-8 w-8">
+                              <rect x="3" y="3" width="22" height="22" rx="5" fill="#E3DAC8" stroke="#2B2723" strokeWidth="1.8" />
+                              <circle cx="14" cy="14" r="4" fill="#FAF6ED" stroke="#2B2723" strokeWidth="1.8" />
+                              <path
+                                d="M14 6.5V8.5M14 19.5V21.5M6.5 14H8.5M19.5 14H21.5M8.7 8.7L10.1 10.1M17.9 17.9L19.3 19.3M19.3 8.7L17.9 10.1M10.1 17.9L8.7 19.3"
+                                stroke="#2B2723"
+                                strokeWidth="1.6"
+                                strokeLinecap="round"
+                              />
+                            </svg>
+                            <span className="font-sans text-[11px] font-bold text-[var(--color-ink-primary)]">
+                              Wallpapers
+                            </span>
+                          </button>
+                        </div>
                       </div>
                     </section>
                   ) : null}
@@ -332,6 +425,64 @@ export function WorkspaceShell({
                       </WindowFrame>
                     );
                   })}
+
+                  {showWelcome ? (
+                    <aside
+                      aria-label="Desktop First-Visit Welcome"
+                      className="hidden md:flex absolute bottom-20 left-6 z-[550] max-w-sm flex-col gap-2 rounded-[var(--radius-window)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)]/96 p-3.5 shadow-[var(--shadow-hard-md)]"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-mono text-[11px] font-bold uppercase text-[var(--color-teal-primary)]">
+                            Welcome to Personal Developer OS
+                          </p>
+                          <p className="mt-0.5 text-xs leading-snug text-[var(--color-ink-primary)]">
+                            Explore Finder, Projects, AI Studios, or Personal Corner using the dock & icons. No coding required.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={dismissWelcome}
+                          aria-label="Dismiss welcome toast"
+                          className="shrink-0 rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-2 py-0.5 font-mono text-[11px] font-bold hover:bg-[var(--color-terracotta)] hover:text-[var(--color-ink-inverse)]"
+                        >
+                          ×
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleOpenApp('rag-lab');
+                            dismissWelcome();
+                          }}
+                          className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-teal-tint)] px-2 py-1 font-mono text-[11px] font-bold"
+                        >
+                          Try RAG Studio
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleOpenApp('personal');
+                            dismissWelcome();
+                          }}
+                          className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-ochre-tint)] px-2 py-1 font-mono text-[11px] font-bold"
+                        >
+                          Personal Corner
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            openSettingsModal();
+                            dismissWelcome();
+                          }}
+                          className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-2 py-1 font-mono text-[11px] font-bold"
+                        >
+                          Wallpapers
+                        </button>
+                      </div>
+                    </aside>
+                  ) : null}
                 </main>
               </div>
 
@@ -341,6 +492,7 @@ export function WorkspaceShell({
                 onDockAppClick={handleDockClick}
                 onOpenContact={openContactModal}
                 onOpenQuickLauncher={openQuickLauncher}
+                onOpenSettings={openSettingsModal}
                 onResetWorkspace={() => {
                   resetWorkspace();
                   setAnnouncement('Desktop layout reset.');
@@ -353,9 +505,26 @@ export function WorkspaceShell({
               isOpen={isQuickLauncherOpen}
               onClose={closeQuickLauncher}
               onSelectApp={handleOpenApp}
+              onOpenSettings={openSettingsModal}
             />
 
             <ContactModal isOpen={isContactOpen} onClose={closeContactModal} />
+
+            <SettingsModal
+              isOpen={isSettingsOpen}
+              currentWallpaper={wallpaperTheme}
+              reducedMotionOverride={reducedMotionOverride}
+              onClose={closeSettingsModal}
+              onApplyWallpaper={(theme) => {
+                setWallpaperTheme(theme);
+                setAnnouncement(`Wallpaper applied: ${theme}.`);
+              }}
+              onResetWallpaper={() => {
+                resetWallpaperTheme();
+                setAnnouncement('Wallpaper reset to Horizon Slate.');
+              }}
+              onToggleReducedMotion={toggleReducedMotion}
+            />
           </div>
         </LazyMotion>
       </MotionConfig>

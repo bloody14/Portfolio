@@ -11,11 +11,21 @@ export const ROUTE_COMPONENT_LOADERS: Readonly<Record<AppId, DynamicAppLoader>> 
   projects: () => Promise.resolve({ default: ProjectsApp }),
   terminal: () => Promise.resolve({ default: TerminalApp }),
   resume: async () => ({ default: (await import('./apps/resume/ResumeApp.tsx')).ResumeApp }),
-  'backend-studio': () => Promise.resolve({ default: ProjectsApp }),
-  'system-design': () => Promise.resolve({ default: ProjectsApp }),
-  'rag-lab': () => Promise.resolve({ default: ProjectsApp }),
-  'agent-mcp-studio': () => Promise.resolve({ default: ProjectsApp }),
-  'llm-studio': () => Promise.resolve({ default: ProjectsApp })
+  'backend-studio': async () => ({
+    default: (await import('./apps/labs/StudioScaffoldApp.tsx')).BackendStudioApp
+  }),
+  'rag-lab': async () => ({
+    default: (await import('./apps/labs/StudioScaffoldApp.tsx')).RagStudioApp
+  }),
+  'agent-mcp-studio': async () => ({
+    default: (await import('./apps/labs/StudioScaffoldApp.tsx')).AgentLabApp
+  }),
+  'llm-studio': async () => ({
+    default: (await import('./apps/labs/StudioScaffoldApp.tsx')).LlmStudioApp
+  }),
+  personal: async () => ({
+    default: (await import('./apps/personal/PersonalApp.tsx')).PersonalApp
+  })
 };
 
 export async function loadAppComponentById(appId: AppId): Promise<AppComponent> {

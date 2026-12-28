@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { PORTFOLIO_FOUNDATION } from '../../data/verified/shell.ts';
+import { OWNER_PROFILE_CONFIG } from '../../data/verified/profile.ts';
 import type { AppId } from '../../data/verified/types.ts';
 import {
   AppGlyphIcon,
@@ -26,11 +27,11 @@ const SECTION_DETAILS: Readonly<
   >
 > = {
   overview: {
-    title: 'Portfolio',
+    title: 'Portfolio Overview',
     subtitle: 'AI Engineer with Backend & Software Development Foundations',
     bullets: [
-      'Desktop-first architecture built cleanly with React 19, Vite 8 & TypeScript 6.',
-      'Recruiter focus: production backend APIs, system design, RAG pipelines & MCP safety.',
+      'Friendly personal computer workstation designed for both recruiters and everyday visitors.',
+      'Recruiter focus: reliable backend APIs, system design, RAG search & safe AI agent boundaries.',
       'Owner bio, education & verified case studies publish cleanly once supplied.'
     ]
   },
@@ -44,7 +45,7 @@ const SECTION_DETAILS: Readonly<
     ]
   },
   'ai-stack': {
-    title: 'AI, RAG & MCP',
+    title: 'AI, RAG & Agents',
     subtitle: 'Applied GenAI & Security Boundaries',
     bullets: [
       'Transformers, tokenization, embeddings & architecture-aware VRAM sizing',
@@ -65,9 +66,17 @@ export function AboutApp({ onOpenApp, onOpenContact }: AboutAppProps) {
         className="flex shrink-0 flex-col gap-3 border-b border-[var(--color-border-strong)] bg-[#EFE8D8]/75 p-3 sm:w-40 sm:border-r sm:border-b-0"
       >
         <div className="flex flex-col items-center gap-1.5 rounded-[var(--radius-control)] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-2 text-center">
-          <DottedPortraitPlaceholder className="h-20 w-20" />
+          {OWNER_PROFILE_CONFIG.portraitSrc !== null ? (
+            <img
+              src={OWNER_PROFILE_CONFIG.portraitSrc}
+              alt={OWNER_PROFILE_CONFIG.portraitAlt}
+              className="h-20 w-20 rounded-[8px] border border-dashed border-[var(--color-border-strong)] object-cover"
+            />
+          ) : (
+            <DottedPortraitPlaceholder className="h-20 w-20" />
+          )}
           <span className="font-mono text-[10px] font-semibold uppercase tracking-wide text-[var(--color-ink-secondary)]">
-            Owner Photo Slot
+            {OWNER_PROFILE_CONFIG.displayName ?? 'Owner Photo Slot'}
           </span>
         </div>
 
@@ -108,7 +117,7 @@ export function AboutApp({ onOpenApp, onOpenContact }: AboutAppProps) {
             }`}
           >
             <AppGlyphIcon appId="rag-lab" className="h-4 w-4 shrink-0" />
-            <span>AI & MCP</span>
+            <span>AI & RAG</span>
           </button>
 
           <div className="my-1 border-t border-[var(--color-border-subtle)]" />
@@ -124,11 +133,11 @@ export function AboutApp({ onOpenApp, onOpenContact }: AboutAppProps) {
 
           <button
             type="button"
-            onClick={() => onOpenApp?.('terminal')}
+            onClick={() => onOpenApp?.('personal')}
             className="flex items-center gap-2 rounded-[5px] px-2 py-1.5 text-left font-sans text-xs font-semibold text-[var(--color-ink-primary)] hover:bg-[var(--color-surface-paper)]/70"
           >
-            <AppGlyphIcon appId="terminal" className="h-4 w-4 shrink-0" />
-            <span>Terminal</span>
+            <AppGlyphIcon appId="personal" className="h-4 w-4 shrink-0" />
+            <span>Personal Corner</span>
           </button>
 
           <button
@@ -154,9 +163,9 @@ export function AboutApp({ onOpenApp, onOpenContact }: AboutAppProps) {
           <div className="space-y-1">
             {(
               [
-                { id: 'overview', label: 'Portfolio Overview', icon: 'about' as const },
-                { id: 'backend', label: 'Backend Engineering', icon: 'backend-studio' as const },
-                { id: 'ai-stack', label: 'AI & Agent Tooling', icon: 'rag-lab' as const }
+                { id: 'overview', label: 'Portfolio Overview' },
+                { id: 'backend', label: 'Backend Engineering' },
+                { id: 'ai-stack', label: 'AI & Agent Tooling' }
               ] as const
             ).map((row) => {
               const isSelected = section === row.id;
@@ -195,13 +204,20 @@ export function AboutApp({ onOpenApp, onOpenContact }: AboutAppProps) {
           <span className="font-mono text-[11px] font-semibold text-[var(--color-ink-secondary)]">
             {PORTFOLIO_FOUNDATION.tagline}
           </span>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => onOpenApp?.('projects')}
               className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-ochre-folder)] px-2.5 py-1 font-mono text-xs font-bold text-[var(--color-ink-primary)] shadow-[1px_1px_0px_#2B2723]"
             >
-              Open Projects
+              Projects
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenApp?.('rag-lab')}
+              className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-teal-tint)] px-2.5 py-1 font-mono text-xs font-bold text-[var(--color-ink-primary)]"
+            >
+              AI Studios
             </button>
             <button
               type="button"
