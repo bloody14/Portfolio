@@ -88,7 +88,7 @@ export const PORTFOLIO_TOUR_STEPS: readonly TourStepDescriptor[] = [
     stepNumber: 8,
     title: 'Personal Corner, Mini Games & Music',
     description:
-      'Switch gears inside Personal Corner with offline Snake, Memory Match, and 2048 games plus an official Spotify Playlist embed slot (placeholder shown until playlist link is supplied).',
+      'Switch gears inside Personal Corner with offline Snake, Memory Match, and 2048 games plus an official Spotify Playlist embed (lazy-loaded with Open in Spotify fallback).',
     desktopTargetId: 'window-personal',
     mobileTargetId: 'window-personal',
     appToOpen: 'personal'

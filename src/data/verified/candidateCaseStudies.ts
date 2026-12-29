@@ -72,17 +72,20 @@ export const DRAFT_PROJECT_CASE_STUDIES: readonly StructuredProjectCaseStudy[] =
     },
     implementedFeatures: {
       verifiedNow: [
-        'Public web prototype landing & sign-in UI accessible via owner-supplied Render link',
-        'Visual hardware lifecycle sign-in screen supplied in assetflow-overview.jpg'
+        'Public web prototype landing & sign-in UI accessible via owner-supplied Render link (assetflow-overview.jpg)',
+        'Executive Overview dashboard showing fleet metrics, custody split & status mix staging UI (assetflow-dashboard.jpg)',
+        '3D Hardware & Motherboard Lab PCB component inspector staging view (assetflow-3d-inspector.jpg)',
+        'Asset Requests & Fulfilment workflow + floating AssetFlow AI Copilot overlay staging UI (assetflow-requests-copilot.jpg)',
+        'AI & Predictive Intelligence chat view explicitly indicating "Local Deterministic DB/RAG Fallback" while GEMINI_API_KEY is unset (assetflow-ai-assistant.jpg)'
       ],
       unverifiedOrPlanned: [
         'Source-verified implementation status of multi-role dashboards (Admin / IT / Manager / Employee)',
         'End-to-end backend persistence, enforced server-side RBAC, barcode scanning hardware/UI flow',
-        'Production ML prediction & RAG knowledge-base assistance endpoints'
+        'Production ML prediction & live LLM-backed RAG endpoints (UI screenshot indicates deterministic local fallback when API key is unset)'
       ]
     },
     aiMlMethodology:
-      'Stated project direction includes RAG-based operational Q&A and ML-assisted asset intelligence; methodology, model selection, retrieval pipeline, and evaluations remain explicitly pending source verification.',
+      'Stated project direction includes RAG-based operational Q&A and ML-assisted asset intelligence (copilot UI screenshot notes Local Deterministic DB/RAG Fallback); methodology, model selection, retrieval pipeline, and evaluations remain explicitly pending source verification.',
     evaluationAndMeasurableResults: {
       status: 'pending',
       summary: 'Pending Verification — no test reports, latency measurements, or ML evaluation metrics verified in this repository.'
@@ -91,17 +94,23 @@ export const DRAFT_PROJECT_CASE_STUDIES: readonly StructuredProjectCaseStudy[] =
     demoUrl: 'https://assetflow-ai-web.onrender.com',
     evidenceAndScreenshots: {
       workingDemoUrl: 'https://assetflow-ai-web.onrender.com',
-      screenshotAssets: ['/images/projects/assetflow-overview.jpg'],
+      screenshotAssets: [
+        '/images/projects/assetflow-overview.jpg',
+        '/images/projects/assetflow-dashboard.jpg',
+        '/images/projects/assetflow-3d-inspector.jpg',
+        '/images/projects/assetflow-requests-copilot.jpg',
+        '/images/projects/assetflow-ai-assistant.jpg'
+      ],
       implementationEvidence:
-        '1 owner-supplied interface screenshot (assetflow-overview.jpg) and deployed frontend URL. Source repository is absent from local workspace verification.',
+        '5 owner-supplied staging UI screenshots (Sign-In, Executive Overview Dashboard, 3D Hardware Lab, Requests + AI Copilot, AI & Predictive Intelligence) and deployed frontend URL. Source repository is absent from local workspace verification.',
       personalContribution:
         'Frontend prototype architecture, API/RBAC planning, lifecycle workflow structure, and security-oriented AI/ML integration design (pending commit-level attribution).',
-      lastVerifiedDate: '2026-12-28'
+      lastVerifiedDate: '2026-12-29'
     },
     pendingVerificationItems: [
       'Supply GitHub source repository URL so implemented vs mocked features can be audited directly',
-      'Confirm which dashboards, barcode flows, DB schemas, and RAG/ML endpoints are live vs planned',
-      'Supply additional verified screenshots and automated test / build evidence'
+      'Confirm which dashboards, barcode flows, DB schemas, and RAG/ML endpoints are live vs deterministic fallbacks',
+      'Supply automated test, backend API, and benchmark evaluation evidence'
     ]
   },
   {

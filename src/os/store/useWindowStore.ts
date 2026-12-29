@@ -70,7 +70,8 @@ const DEFAULT_APP_SIZES: Readonly<Partial<Record<AppId, { width: number; height:
   about: { width: 560, height: 495 },
   projects: { width: 620, height: 450 },
   resume: { width: 740, height: 520 },
-  terminal: { width: 540, height: 320 }
+  terminal: { width: 540, height: 320 },
+  personal: { width: 740, height: 620 }
 };
 
 function getTitleForApp(id: AppId, overrideTitle?: string): string {

@@ -254,9 +254,10 @@ export function WindowFrame({
         data-tour-id={`window-${instance.id}`}
         onPointerDown={onFocus}
         style={{
+          contain: 'layout paint',
           boxShadow: isActive ? 'var(--shadow-window-active)' : 'var(--shadow-window-idle)'
         }}
-        className="relative flex h-full w-full flex-col overflow-hidden rounded-[var(--radius-window)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)]"
+        className="relative flex min-h-0 h-full w-full flex-col overflow-hidden rounded-[var(--radius-window)] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)]"
       >
         <div
           onPointerDown={handleTitlePointerDown}
@@ -348,7 +349,7 @@ export function WindowFrame({
 
         <div
           style={{ touchAction: 'pan-y' }}
-          className={`flex-1 overflow-y-auto ${
+          className={`min-h-0 flex-1 overflow-y-auto ${
             isTerminal
               ? 'os-terminal-scrollbar bg-[var(--color-terminal-bg)] p-0'
               : 'os-scrollbar bg-[var(--color-surface-paper)] p-0'

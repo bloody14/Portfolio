@@ -98,9 +98,9 @@ export interface SpotifyPlaylistConfig {
 }
 
 export const SPOTIFY_PLAYLIST_CONFIG: SpotifyPlaylistConfig = {
-  playlistUrl: null,
+  playlistUrl: 'https://open.spotify.com/playlist/37i9dQZF1EIgqwY0koJJp6',
   featuredTrackUrls: [],
-  title: 'Owner Coding Playlist (Spotify Embed Slot)',
+  title: 'Kundan Kumar Coding Playlist (Official Spotify Embed)',
   ownerNote:
     'Awaiting verified owner Spotify playlist URL (https://open.spotify.com/playlist/...). No unverified tracks or copied audio files are bundled.',
   playbackNote:

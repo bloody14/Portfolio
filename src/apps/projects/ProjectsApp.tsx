@@ -17,6 +17,19 @@ export interface ProjectsAppProps {
 
 type StatusFilter = 'all' | CaseStudyLifecycleStatus;
 
+const SCREENSHOT_CAPTIONS: Readonly<Record<string, string>> = {
+  'assetflow-overview.jpg': 'Organization Sign-In & Hardware Lifecycle Overview',
+  'assetflow-dashboard.jpg': 'Executive Overview — Active Fleet & Status Mix Dashboard',
+  'assetflow-3d-inspector.jpg': '3D Hardware & Motherboard Lab — PCB Component Inspector',
+  'assetflow-requests-copilot.jpg': 'Asset Requests & Fulfilment + Floating AI Copilot',
+  'assetflow-ai-assistant.jpg': 'AI & Predictive Intelligence (Local DB/RAG Fallback View)'
+};
+
+function formatScreenshotCaption(imgSrc: string, idx: number, projectName: string): string {
+  const filename = imgSrc.split('/').pop() ?? '';
+  return SCREENSHOT_CAPTIONS[filename] ?? `${projectName} Interface Screen ${idx + 1}`;
+}
+
 const STATUS_STYLE: Readonly<
   Record<CaseStudyLifecycleStatus, { readonly label: string; readonly cls: string }>
 > = {
@@ -369,27 +382,35 @@ export function ProjectsApp({
                 </div>
 
                 {activeStudy.evidenceAndScreenshots.screenshotAssets.length > 0 ? (
-                  <div className="space-y-1.5">
-                    <p className="font-mono text-xs font-bold text-[var(--color-ink-primary)]">
-                      Evidence &amp; Screenshots
-                    </p>
+                  <div className="space-y-2">
+                    <div className="space-y-0.5">
+                      <p className="font-mono text-xs font-bold text-[var(--color-ink-primary)]">
+                        Evidence &amp; Screenshots ({activeStudy.evidenceAndScreenshots.screenshotAssets.length})
+                      </p>
+                      <p className="font-mono text-xs text-[var(--color-ink-secondary)]">
+                        {activeStudy.evidenceAndScreenshots.implementationEvidence}
+                      </p>
+                    </div>
                     <div className="grid gap-2.5 sm:grid-cols-2">
-                      {activeStudy.evidenceAndScreenshots.screenshotAssets.map((imgSrc) => (
-                        <figure
-                          key={imgSrc}
-                          className="overflow-hidden rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)]"
-                        >
-                          <img
-                            src={imgSrc}
-                            alt={`${activeStudy.projectName} interface screenshot`}
-                            loading="lazy"
-                            className="h-auto w-full object-cover"
-                          />
-                          <figcaption className="px-2.5 py-1.5 font-mono text-xs text-[var(--color-ink-secondary)]">
-                            {activeStudy.evidenceAndScreenshots.implementationEvidence}
-                          </figcaption>
-                        </figure>
-                      ))}
+                      {activeStudy.evidenceAndScreenshots.screenshotAssets.map((imgSrc, idx) => {
+                        const caption = formatScreenshotCaption(imgSrc, idx, activeStudy.projectName);
+                        return (
+                          <figure
+                            key={imgSrc}
+                            className="overflow-hidden rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)]"
+                          >
+                            <img
+                              src={imgSrc}
+                              alt={`${activeStudy.projectName} interface screenshot ${idx + 1} — ${caption}`}
+                              loading="lazy"
+                              className="h-auto w-full object-cover"
+                            />
+                            <figcaption className="px-2.5 py-1.5 font-mono text-xs font-semibold text-[var(--color-ink-primary)]">
+                              {idx + 1}. {caption}
+                            </figcaption>
+                          </figure>
+                        );
+                      })}
                     </div>
                   </div>
                 ) : (

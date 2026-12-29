@@ -235,11 +235,11 @@ describe('Task 01.7 Content Integrity — Verified Gate ([]), 13-Field Case Stud
     expect(screen.getByRole('button', { name: 'Prototype (1)' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Planned (0)' })).toBeTruthy();
 
-    // Active AssetFlow AI card shows Demo URL, screenshot, Pending Repository label, and Pending evaluation
+    // Active AssetFlow AI card shows Demo URL, 5 screenshots, Pending Repository label, and Pending evaluation
     expect(screen.getByRole('link', { name: /Live Demo/i })).toBeTruthy();
     expect(screen.queryByRole('link', { name: /Source Repository/i })).toBeNull();
     expect(screen.getByText(/Repository URL: Pending Verification/i)).toBeTruthy();
-    expect(screen.getByRole('img', { name: /AssetFlow AI interface screenshot/i })).toBeTruthy();
+    expect(screen.getAllByRole('img', { name: /AssetFlow AI interface screenshot/i }).length).toBe(5);
 
     // Switch to SIH Next Route (Prototype)
     fireEvent.click(screen.getByRole('button', { name: /SIH Next Route/i }));

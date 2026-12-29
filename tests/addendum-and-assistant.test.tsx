@@ -170,15 +170,28 @@ describe('Addendum Task B — Official Spotify Embed Allowlist & Safe Fallbacks'
     expect(pair?.externalUrl).toBe('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M');
   });
 
-  it('renders pending placeholder by default, lazy official iframe when valid, fallback toggle, and alert on invalid URL', () => {
+  it('renders owner configured lazy official Spotify iframe by default, supports null placeholder & fallback toggle, and rejects invalid URL', () => {
     const { rerender } = render(<PersonalApp />);
     fireEvent.click(screen.getByRole('tab', { name: 'Games (Snake, Match & 2048)' }));
     expect(screen.getByRole('button', { name: '2048' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Music Playlist' }));
+    const configuredIframe = document.querySelector('iframe');
+    expect(configuredIframe).not.toBeNull();
+    expect(configuredIframe?.getAttribute('src')).toBe(
+      'https://open.spotify.com/embed/playlist/37i9dQZF1EIgqwY0koJJp6'
+    );
+    expect(configuredIframe?.getAttribute('loading')).toBe('lazy');
+    expect(screen.getByRole('link', { name: /Open in Spotify/i }).getAttribute('href')).toBe(
+      'https://open.spotify.com/playlist/37i9dQZF1EIgqwY0koJJp6'
+    );
+
+    // Null override renders placeholder cleanly with zero iframes
+    rerender(<PersonalApp spotifyUrlOverride={null} />);
     expect(screen.getByText(/Spotify Playlist URL Pending Owner Input/i)).toBeTruthy();
     expect(document.querySelector('iframe')).toBeNull();
 
+    // Alternate valid playlist renders official lazy iframe & fallback toggle
     rerender(<PersonalApp spotifyUrlOverride="https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M" />);
     const iframe = document.querySelector('iframe');
     expect(iframe).not.toBeNull();
