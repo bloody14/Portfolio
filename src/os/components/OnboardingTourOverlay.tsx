@@ -96,17 +96,12 @@ export function OnboardingTourOverlay({
   }, [activeStep, phase]);
 
   useEffect(() => {
-    if (phase === 'idle') {
+    if (phase !== 'touring') {
       return;
     }
     const focusTimer = window.setTimeout(() => {
-      if (phase === 'welcome') {
-        const startBtn = cardRef.current?.querySelector<HTMLElement>('[data-tour-action="start-tour"]');
-        startBtn?.focus();
-      } else {
-        const nextBtn = cardRef.current?.querySelector<HTMLElement>('[data-tour-action="next-step"]');
-        nextBtn?.focus();
-      }
+      const nextBtn = cardRef.current?.querySelector<HTMLElement>('[data-tour-action="next-step"]');
+      nextBtn?.focus();
     }, 20);
     return () => window.clearTimeout(focusTimer);
   }, [phase]);
@@ -127,6 +122,17 @@ export function OnboardingTourOverlay({
         return;
       }
       if (phase === 'touring') {
+        const target = event.target;
+        if (
+          target instanceof HTMLElement &&
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT' ||
+            target.isContentEditable ||
+            target.closest('[role="grid"]') !== null)
+        ) {
+          return;
+        }
         if (event.key === 'ArrowRight') {
           event.preventDefault();
           if (stepIndex < totalSteps - 1) {

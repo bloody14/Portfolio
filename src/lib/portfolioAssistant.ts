@@ -74,20 +74,41 @@ interface KnowledgeTopicEntry {
 
 const PRIVATE_OR_PROBE_PATTERNS = new Set([
   'password',
+  'passwords',
   'secret',
+  'secrets',
   'token',
+  'tokens',
   'apikey',
   'env',
   'etc',
   'passwd',
   'cgpa',
+  'cgpas',
+  'gpa',
+  'grade',
+  'grades',
   'transcript',
+  'transcripts',
   'phone',
+  'phones',
   'mobile',
   'address',
+  'addresses',
   'salary',
+  'salaries',
   'private'
 ]);
+
+const PRIVATE_PROBE_PHRASES: readonly string[] = [
+  'api key',
+  'access key',
+  'private key',
+  'secret key',
+  '/etc/passwd',
+  'phone number',
+  'home address'
+];
 
 const TOPICS: readonly KnowledgeTopicEntry[] = [
   {
@@ -101,8 +122,8 @@ const TOPICS: readonly KnowledgeTopicEntry[] = [
         heading: 'AssetFlow AI (Status: In Progress — Group Minor Project)',
         answer:
           study !== undefined
-            ? `${study.problemStatement} Current status: ${study.statusSummaryBadge}. A web prototype UI is deployed on Render and visually verified via one preview screenshot, while backend APIs, database persistence, RBAC enforcement, barcode scanning, and ML/RAG modules remain explicitly pending source repository inspection.`
-            : 'AssetFlow AI is an in-progress group minor project with a live frontend preview and planned backend/AI capabilities.',
+            ? `${study.problemStatement} Current status: ${study.statusSummaryBadge}. A web prototype UI is deployed on Render with 5 owner-supplied staging UI screenshots (Organization Sign-In, Executive Overview Dashboard, 3D Hardware Lab, Requests + AI Copilot, and AI & Predictive Intelligence Local DB/RAG Fallback view), while backend APIs, database persistence, RBAC enforcement, barcode scanning, and ML/RAG modules remain explicitly pending source repository inspection.`
+            : 'AssetFlow AI is an in-progress group minor project with 5 staging preview screens and planned backend/AI capabilities.',
         statusDisclosure:
           'Draft / In Progress Candidate — NOT promoted to verifiedProjects until source repository and full module parity are verified.',
         links: [{ label: 'Open AssetFlow Case Study', actionType: 'open_app', appId: 'projects' }]
@@ -135,7 +156,7 @@ const TOPICS: readonly KnowledgeTopicEntry[] = [
   {
     id: 'projects',
     keywords: ['project', 'projects', 'work', 'built', 'portfolio', 'case', 'study', 'studies', 'verified'],
-    phraseBoosts: ['what projects', 'worked on'],
+    phraseBoosts: ['what projects', 'worked on', 'projects', 'project'],
     buildReply: (): AssistantReply => ({
       matchedTopicId: 'projects',
       heading: `Projects Overview (${PORTFOLIO_FOUNDATION.verifiedProjects.length} Verified · ${DRAFT_PROJECT_CASE_STUDIES.length} Candidate Case Studies)`,
@@ -243,7 +264,10 @@ export function answerPortfolioQuestion(rawQuestion: string): AssistantReply {
   const tokens = tokenizeQuery(cleanQuestion);
   const lowerQuery = cleanQuestion.toLowerCase();
 
-  if (tokens.some((tok) => PRIVATE_OR_PROBE_PATTERNS.has(tok))) {
+  if (
+    tokens.some((tok) => PRIVATE_OR_PROBE_PATTERNS.has(tok)) ||
+    PRIVATE_PROBE_PHRASES.some((phrase) => lowerQuery.includes(phrase))
+  ) {
     return {
       matchedTopicId: 'unavailable',
       heading: 'Information Unavailable or Private',

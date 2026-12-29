@@ -56,12 +56,33 @@ export default tseslint.config(
           ]
         }
       ],
+      'no-prototype-builtins': 'error',
       'no-restricted-properties': [
         'error',
         {
           object: 'window',
           property: 'open',
           message: 'Use <ExternalLink> with sanitizeExternalUrl() instead of window.open().'
+        },
+        {
+          object: 'globalThis',
+          property: 'open',
+          message: 'Use <ExternalLink> with sanitizeExternalUrl() instead of globalThis.open().'
+        },
+        {
+          object: 'self',
+          property: 'open',
+          message: 'Use <ExternalLink> with sanitizeExternalUrl() instead of self.open().'
+        },
+        {
+          object: 'document',
+          property: 'write',
+          message: 'document.write is banned by SECURITY_ARCHITECTURE.md.'
+        },
+        {
+          object: 'document',
+          property: 'writeln',
+          message: 'document.writeln is banned by SECURITY_ARCHITECTURE.md.'
         }
       ],
       'no-restricted-syntax': [
@@ -73,6 +94,14 @@ export default tseslint.config(
         {
           selector: "MemberExpression[property.name='innerHTML']",
           message: 'innerHTML assignment is banned by SECURITY_ARCHITECTURE.md.'
+        },
+        {
+          selector: "MemberExpression[property.name='outerHTML']",
+          message: 'outerHTML assignment is banned by SECURITY_ARCHITECTURE.md.'
+        },
+        {
+          selector: "CallExpression[callee.property.name='insertAdjacentHTML']",
+          message: 'insertAdjacentHTML is banned by SECURITY_ARCHITECTURE.md.'
         },
         {
           selector:

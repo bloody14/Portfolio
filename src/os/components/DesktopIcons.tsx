@@ -55,9 +55,9 @@ export function DesktopIcons({
     <nav
       aria-label="Desktop Shortcuts"
       data-tour-id="desktop-icons"
-      className="pointer-events-none relative z-[10] hidden hover:z-[740] focus-within:z-[740] md:flex md:w-[106px] md:shrink-0 md:flex-col md:justify-between md:overflow-y-auto md:px-2 md:py-3 md:pb-20"
+      className="pointer-events-none relative z-[10] hidden hover:z-[650] focus-within:z-[650] md:flex md:w-[106px] md:shrink-0 md:flex-col md:justify-between md:px-2 md:py-2 md:pb-16"
     >
-      <div className="flex flex-col items-center gap-2">
+      <div className="flex flex-col items-center gap-1.5">
         {shortcuts.map((app, idx) => {
           const isCurrent = activeWindowId === app.id;
           return (

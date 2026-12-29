@@ -290,9 +290,9 @@ export function WindowFrame({
                 onClick={onClose}
                 aria-label={`Close ${windowLabel}`}
                 title={`Close ${windowLabel}`}
-                className="inline-flex h-7 w-7 lg:h-5 lg:w-5 items-center justify-center rounded-full border border-[#2B2723]/75 bg-[#E06C5A] text-[10px] font-bold text-[#1D1E1C] transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
+                className="inline-flex h-7 w-7 lg:h-5 lg:w-5 items-center justify-center rounded-full border border-[#2B2723]/75 bg-[#E06C5A] text-[10px] font-bold text-[#1D1E1C] transition-transform motion-safe:hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
               >
-                <span aria-hidden="true" className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                <span aria-hidden="true" className="opacity-85 transition-opacity lg:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
                   ×
                 </span>
               </button>
@@ -301,9 +301,9 @@ export function WindowFrame({
                 onClick={onMinimize}
                 aria-label={`Minimize ${windowLabel}`}
                 title={`Minimize ${windowLabel}`}
-                className="inline-flex h-7 w-7 lg:h-5 lg:w-5 items-center justify-center rounded-full border border-[#2B2723]/75 bg-[#E6B85C] text-[10px] font-bold text-[#1D1E1C] transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
+                className="inline-flex h-7 w-7 lg:h-5 lg:w-5 items-center justify-center rounded-full border border-[#2B2723]/75 bg-[#E6B85C] text-[10px] font-bold text-[#1D1E1C] transition-transform motion-safe:hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
               >
-                <span aria-hidden="true" className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                <span aria-hidden="true" className="opacity-85 transition-opacity lg:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
                   −
                 </span>
               </button>
@@ -312,9 +312,9 @@ export function WindowFrame({
                 onClick={onToggleMaximize}
                 aria-label={`${instance.mode === 'maximized' ? 'Restore' : 'Maximize'} ${windowLabel}`}
                 title={instance.mode === 'maximized' ? 'Restore window' : 'Maximize window'}
-                className="inline-flex h-7 w-7 lg:h-5 lg:w-5 items-center justify-center rounded-full border border-[#2B2723]/75 bg-[#6EA379] text-[10px] font-bold text-[#1D1E1C] transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
+                className="inline-flex h-7 w-7 lg:h-5 lg:w-5 items-center justify-center rounded-full border border-[#2B2723]/75 bg-[#6EA379] text-[10px] font-bold text-[#1D1E1C] transition-transform motion-safe:hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
               >
-                <span aria-hidden="true" className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                <span aria-hidden="true" className="opacity-85 transition-opacity lg:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
                   +
                 </span>
               </button>

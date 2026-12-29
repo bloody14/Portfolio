@@ -73,16 +73,17 @@ function stripAnsiSequences(raw: string): string {
 export function sanitizeTerminalText(raw: string): string {
   const withoutAnsi = stripAnsiSequences(raw);
   let out = '';
-  for (let i = 0; i < withoutAnsi.length; i++) {
-    const code = withoutAnsi.charCodeAt(i);
+  for (const ch of withoutAnsi) {
+    const code = ch.codePointAt(0) ?? 0;
     const isControl = code <= 0x1f || (code >= 0x7f && code <= 0x9f);
-    const isBidi =
+    const isHiddenOrBidi =
       (code >= 0x202a && code <= 0x202e) ||
       (code >= 0x2066 && code <= 0x2069) ||
-      code === 0x200e ||
-      code === 0x200f;
-    if (!isControl && !isBidi) {
-      out += withoutAnsi.charAt(i);
+      (code >= 0x200b && code <= 0x200f) ||
+      code === 0xfeff ||
+      (code >= 0xe0000 && code <= 0xe007f);
+    if (!isControl && !isHiddenOrBidi) {
+      out += ch;
     }
   }
   return out.trim();

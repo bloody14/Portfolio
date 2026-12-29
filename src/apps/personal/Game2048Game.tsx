@@ -26,8 +26,15 @@ function readStoredBestScore(): number {
     if (raw === null) {
       return 0;
     }
-    const parsed = Number.parseInt(raw, 10);
-    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+    const trimmed = raw.trim();
+    if (trimmed.length === 0 || trimmed.length > 16 || !/^\d+$/.test(trimmed)) {
+      return 0;
+    }
+    const parsed = Number.parseInt(trimmed, 10);
+    if (!Number.isSafeInteger(parsed) || parsed < 0) {
+      return 0;
+    }
+    return Math.min(10_000_000, parsed);
   } catch {
     return 0;
   }
@@ -58,9 +65,9 @@ function getTileClasses(value: number): string {
     return 'bg-[#D8ECEB] text-[#1D1E1C] border-[#2B2723]';
   }
   if (value <= 1024) {
-    return 'bg-[#6BA6AB] text-[#FFFDF7] border-[#2B2723]';
+    return 'bg-[#1F6E75] text-[#FFFDF7] border-[#2B2723]';
   }
-  return 'bg-[#C95B48] text-[#FFFDF7] border-[#2B2723]';
+  return 'bg-[#943425] text-[#FFFDF7] border-[#2B2723]';
 }
 
 export function Game2048Game() {
@@ -168,10 +175,9 @@ export function Game2048Game() {
 
   return (
     <div
-      tabIndex={0}
       onKeyDown={handleKeyDown}
-      aria-label="2048 game workspace — focus and use arrow keys or touch swipe controls"
-      className="space-y-3 rounded-[var(--radius-control)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-teal-primary)]"
+      aria-label="2048 game workspace — focus the board and use arrow keys or touch swipe controls"
+      className="space-y-3 rounded-[var(--radius-control)]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-3 py-2">
         <div className="flex flex-wrap items-center gap-3 font-mono text-xs font-bold text-[var(--color-ink-primary)]">
@@ -230,11 +236,12 @@ export function Game2048Game() {
       <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start">
         <div
           role="grid"
+          tabIndex={0}
           aria-label="2048 4x4 board"
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
           style={{ touchAction: 'none' }}
-          className="grid w-full max-w-[260px] shrink-0 grid-cols-4 gap-2 rounded-[var(--radius-control)] border-2 border-[var(--color-border-strong)] bg-[#D9D0BE] p-2.5"
+          className="grid w-full max-w-[260px] shrink-0 grid-cols-4 gap-2 rounded-[var(--radius-control)] border-2 border-[var(--color-border-strong)] bg-[#D9D0BE] p-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-teal-primary)]"
         >
           {board.map((row, rIdx) => (
             <div key={`row-${rIdx}`} role="row" className="contents">

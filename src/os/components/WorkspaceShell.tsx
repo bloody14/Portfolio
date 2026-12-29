@@ -136,6 +136,11 @@ export function WorkspaceShell({
       if (descriptor !== undefined) {
         syncHistoryRoute(descriptor.routePath);
       }
+      if (typeof window !== 'undefined') {
+        window.setTimeout(() => {
+          document.querySelector<HTMLElement>(`[data-window-id="${appId}"] [role="region"]`)?.focus();
+        }, 25);
+      }
     },
     [ensureComponentLoaded, onSelectApp, openAppInStore, syncHistoryRoute]
   );
@@ -146,6 +151,11 @@ export function WorkspaceShell({
       focusAppInStore(appId);
       if (descriptor !== undefined) {
         syncHistoryRoute(descriptor.routePath, true);
+      }
+      if (typeof window !== 'undefined') {
+        window.setTimeout(() => {
+          document.querySelector<HTMLElement>(`[data-window-id="${appId}"] [role="region"]`)?.focus();
+        }, 25);
       }
     },
     [focusAppInStore, syncHistoryRoute]
@@ -244,14 +254,21 @@ export function WorkspaceShell({
       }
     };
     const handlePopState = () => {
+      closeContactModal();
+      closeQuickLauncher();
+      closeSettingsModal();
+      closeAssistantModal();
       const normalized = normalizePathname(window.location.pathname);
       if (window.innerWidth < 768 && normalized === '/') {
         minimizeAllInStore();
+        setAnnouncement('Returned to Mobile Home screen.');
         return;
       }
       const resolved = resolveAppFromRoute(normalized);
-      openAppInStore(resolved, APP_DESCRIPTORS.find((item) => item.id === resolved)?.windowTitle);
+      const desc = APP_DESCRIPTORS.find((item) => item.id === resolved);
+      openAppInStore(resolved, desc?.windowTitle);
       void ensureComponentLoaded(resolved);
+      setAnnouncement(`${desc?.label ?? resolved} opened via navigation.`);
     };
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('popstate', handlePopState);
@@ -259,7 +276,17 @@ export function WorkspaceShell({
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('popstate', handlePopState);
     };
-  }, [closeQuickLauncher, ensureComponentLoaded, minimizeAllInStore, openAppInStore, openQuickLauncher, store]);
+  }, [
+    closeAssistantModal,
+    closeContactModal,
+    closeQuickLauncher,
+    closeSettingsModal,
+    ensureComponentLoaded,
+    minimizeAllInStore,
+    openAppInStore,
+    openQuickLauncher,
+    store
+  ]);
 
   const orderedWindows = Object.values(windows)
     .filter((win): win is WindowInstance => win !== undefined)
@@ -491,6 +518,22 @@ export function WorkspaceShell({
                     const descriptor = APP_DESCRIPTORS.find((item) => item.id === win.id);
                     const Comp = loadedComponents[win.id];
                     const isFocused = activeWindowId === win.id;
+                    const modalCovering =
+                      isContactOpen || isQuickLauncherOpen || isSettingsOpen || isAssistantOpen;
+                    const overlappedByHigherWindow = orderedWindows.some((other) => {
+                      if (other.id === win.id || other.isMinimized || other.zIndex <= win.zIndex) {
+                        return false;
+                      }
+                      const a = win.bounds;
+                      const b = other.bounds;
+                      return (
+                        a.x < b.x + b.width &&
+                        a.x + a.width > b.x &&
+                        a.y < b.y + b.height &&
+                        a.y + a.height > b.y
+                      );
+                    });
+                    const isWindowOccluded = win.isMinimized || modalCovering || overlappedByHigherWindow;
                     return (
                       <WindowFrame
                         key={win.id}
@@ -517,7 +560,11 @@ export function WorkspaceShell({
                       >
                         <AppErrorBoundary appTitle={descriptor?.label ?? 'Application'}>
                           {Comp !== undefined ? (
-                            <Comp onOpenApp={handleOpenApp} onOpenContact={openContactModal} />
+                            <Comp
+                              onOpenApp={handleOpenApp}
+                              onOpenContact={openContactModal}
+                              isWindowOccluded={isWindowOccluded}
+                            />
                           ) : (
                             <p className="p-4 font-mono text-xs text-[var(--color-ink-secondary)]">
                               Loading {descriptor?.label ?? win.id}...

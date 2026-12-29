@@ -151,7 +151,7 @@ function SettingsDialog({
                 aria-pressed={reducedMotionOverride}
                 className="rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] px-3 py-1.5 font-mono text-xs font-semibold text-[var(--color-ink-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-teal-primary)]"
               >
-                Reduce Motion: {reducedMotionOverride ? 'On' : 'Auto'}
+                Motion: {reducedMotionOverride ? 'Reduced' : 'Auto'}
               </button>
               {onResetOnboarding !== undefined ? (
                 <button

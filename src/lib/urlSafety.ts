@@ -56,6 +56,9 @@ export function sanitizeExternalUrl(rawUrl: string): string | null {
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'mailto:') {
       return null;
     }
+    if (parsed.protocol === 'mailto:' && parsed.pathname.trim().length === 0) {
+      return null;
+    }
     if (parsed.username !== '' || parsed.password !== '') {
       return null;
     }

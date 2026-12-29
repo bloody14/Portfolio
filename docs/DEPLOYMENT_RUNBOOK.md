@@ -24,9 +24,9 @@
 ## 3. Post-Deploy Smoke Verification Checklist
 
 - [ ] `GET https://<prod-domain>/` returns `200`; pre-rendered `About Me` HTML renders immediately without splash screen; zero `pending_verification` or `VITE_.*KEY` strings exist in response/JS.
-- [ ] `GET /projects/<verified-slug>` and `/resume` return `200` with canonical `<link rel="canonical">` and OG tags; `GET /docs/resume.pdf` returns `200`, `Cache-Control: public, max-age=0, must-revalidate`, `Content-Disposition: inline; filename="Resume.pdf"`.
+- [ ] `GET /projects/<verified-slug>` and `/resume` return `200` with canonical `<link rel="canonical">` and OG tags; `GET /resume.pdf` returns `200`, `Cache-Control: public, max-age=0, must-revalidate`, `Content-Disposition: inline; filename="Kundan_Kumar_Resume.pdf"`.
 - [ ] `GET /nonexistent-route-check` returns **HTTP `404`** serving `/404.html`; `GET /assets/nonexistent.js` returns HTTP `404` (never `200 text/html`).
-- [ ] `curl -sI https://<prod-domain>/` confirms exact CSP (`script-src 'self'`, `object-src 'none'`, `frame-src 'none'`, `frame-ancestors 'none'`), `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`.
+- [ ] `curl -sI https://<prod-domain>/` confirms exact CSP (`script-src 'self'`, `object-src 'none'`, `frame-src https://open.spotify.com`, `frame-ancestors 'none'`), `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`.
 - [ ] Browser smoke test confirms `0` console errors, `0` React hydration warnings, and `0` `securitypolicyviolation` events.
 - [ ] *(Phase 7+ Only)* `GET /healthz` returns `200`; CORS rejects arbitrary origins; `/api/v1/copilot/chat` responds (or degrades cleanly to search fallback when circuit breaker is active).
 
@@ -37,7 +37,7 @@
 1. **AWS Static Frontend (`S3 + CloudFront` — Primary):**
    - Sync the archived `dist/` from previous good release tag `vX.Y.(Z-1)` to the private S3 bucket (retaining recent hashed `/assets/*` briefly during transition or restoring versioned S3 objects, setting `must-revalidate` on HTML/PDF and `immutable` on `/assets/*`).
    - Invalidate non-hashed edge paths:
-     `aws cloudfront create-invalidation --distribution-id <DIST_ID> --paths "/" "/index.html" "/404.html" "/projects/*" "/labs/*" "/resume*" "/terminal*" "/docs/resume.pdf"`
+     `aws cloudfront create-invalidation --distribution-id <DIST_ID> --paths "/" "/index.html" "/404.html" "/projects/*" "/labs/*" "/resume*" "/terminal*" "/resume.pdf"`
    - Wait for `Completed` status and run §3 Smoke Checklist.
 2. **Google Cloud Static Frontend (`GCS + Cloud CDN` — Alternative):**
    - Restore prior versioned release artifact `releases/vX.Y.(Z-1)/` to private GCS bucket via `gcloud storage rsync`.

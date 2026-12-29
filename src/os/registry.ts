@@ -14,6 +14,7 @@ export interface AppDescriptor {
 export type AppComponent = ComponentType<{
   readonly onOpenApp?: (id: AppId) => void;
   readonly onOpenContact?: () => void;
+  readonly isWindowOccluded?: boolean;
 }>;
 
 export type AppComponentMap = Readonly<Partial<Record<AppId, AppComponent>>>;

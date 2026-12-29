@@ -1,15 +1,12 @@
 import type { AppId } from './data/verified/types.ts';
 import type { AppComponent, AppComponentMap } from './os/registry.ts';
-import { AboutApp } from './apps/about/AboutApp.tsx';
-import { ProjectsApp } from './apps/projects/ProjectsApp.tsx';
-import { TerminalApp } from './apps/terminal/TerminalApp.tsx';
 
 export type DynamicAppLoader = () => Promise<{ default: AppComponent }>;
 
 export const ROUTE_COMPONENT_LOADERS: Readonly<Record<AppId, DynamicAppLoader>> = {
-  about: () => Promise.resolve({ default: AboutApp }),
-  projects: () => Promise.resolve({ default: ProjectsApp }),
-  terminal: () => Promise.resolve({ default: TerminalApp }),
+  about: async () => ({ default: (await import('./apps/about/AboutApp.tsx')).AboutApp }),
+  projects: async () => ({ default: (await import('./apps/projects/ProjectsApp.tsx')).ProjectsApp }),
+  terminal: async () => ({ default: (await import('./apps/terminal/TerminalApp.tsx')).TerminalApp }),
   resume: async () => ({ default: (await import('./apps/resume/ResumeApp.tsx')).ResumeApp }),
   'backend-studio': async () => ({
     default: (await import('./apps/labs/BackendStudioApp.tsx')).BackendStudioApp
@@ -34,14 +31,19 @@ export async function loadAppComponentById(appId: AppId): Promise<AppComponent> 
 }
 
 export async function preloadAppComponentMap(appId: AppId): Promise<AppComponentMap> {
-  const baseMap: Record<string, AppComponent> = {
-    about: AboutApp,
-    projects: ProjectsApp,
-    terminal: TerminalApp
-  };
-  if (baseMap[appId] !== undefined) {
-    return baseMap as AppComponentMap;
+  if (appId === 'about') {
+    const [about, projects, terminal] = await Promise.all([
+      loadAppComponentById('about'),
+      loadAppComponentById('projects'),
+      loadAppComponentById('terminal')
+    ]);
+    return { about, projects, terminal };
   }
-  const loaded = await loadAppComponentById(appId);
-  return { ...(baseMap as AppComponentMap), [appId]: loaded };
+  const [about, projects, terminal, target] = await Promise.all([
+    loadAppComponentById('about'),
+    loadAppComponentById('projects'),
+    loadAppComponentById('terminal'),
+    loadAppComponentById(appId)
+  ]);
+  return { about, projects, terminal, [appId]: target };
 }

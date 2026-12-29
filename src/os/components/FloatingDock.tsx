@@ -57,7 +57,7 @@ export function FloatingDock({
               onClick={() => onDockAppClick(app.id)}
               aria-label={`${app.label}${isOpen ? (instance.isMinimized ? ' (minimized)' : ' (open)') : ''}`}
               title={`${app.label} — ${app.shortDescription}`}
-              className={`group relative flex h-11 w-11 flex-col items-center justify-center rounded-[10px] border transition-transform hover:-translate-y-1 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-teal-primary)] ${
+              className={`group relative flex h-11 w-11 flex-col items-center justify-center rounded-[10px] border transition-transform motion-safe:hover:-translate-y-1 motion-safe:active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-teal-primary)] ${
                 isFocused
                   ? 'border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] shadow-[var(--shadow-hard-sm)]'
                   : 'border-transparent hover:border-[var(--color-border-strong)]/60 hover:bg-[var(--color-surface-paper)]/75'
@@ -88,7 +88,7 @@ export function FloatingDock({
           onClick={onOpenQuickLauncher}
           aria-label="Open All Apps & Studios"
           title="All Apps & Labs (Ctrl/Cmd+K)"
-          className="group relative flex h-11 w-11 items-center justify-center rounded-[10px] border border-transparent transition-transform hover:-translate-y-1 hover:border-[var(--color-border-strong)]/60 hover:bg-[var(--color-surface-paper)]/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-teal-primary)]"
+          className="group relative flex h-11 w-11 items-center justify-center rounded-[10px] border border-transparent transition-transform motion-safe:hover:-translate-y-1 hover:border-[var(--color-border-strong)]/60 hover:bg-[var(--color-surface-paper)]/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-teal-primary)]"
         >
           <AppsGridIcon className="h-7 w-7" />
           <span className="pointer-events-none absolute -top-9 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] px-2 py-0.5 font-sans text-[11px] font-bold text-[var(--color-ink-primary)] shadow-[var(--shadow-hard-sm)] group-hover:block group-focus-visible:block">
@@ -101,7 +101,7 @@ export function FloatingDock({
           onClick={onOpenContact}
           aria-label="Open Contact Modal"
           title="Contact & Verified Links"
-          className="group relative flex h-11 w-11 items-center justify-center rounded-[10px] border border-transparent transition-transform hover:-translate-y-1 hover:border-[var(--color-border-strong)]/60 hover:bg-[var(--color-surface-paper)]/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-teal-primary)]"
+          className="group relative flex h-11 w-11 items-center justify-center rounded-[10px] border border-transparent transition-transform motion-safe:hover:-translate-y-1 hover:border-[var(--color-border-strong)]/60 hover:bg-[var(--color-surface-paper)]/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-teal-primary)]"
         >
           <ContactMailIcon className="h-7 w-7" />
           <span className="pointer-events-none absolute -top-9 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] px-2 py-0.5 font-sans text-[11px] font-bold text-[var(--color-ink-primary)] shadow-[var(--shadow-hard-sm)] group-hover:block group-focus-visible:block">
@@ -114,7 +114,7 @@ export function FloatingDock({
           onClick={onOpenSettings}
           aria-label="Open Wallpaper & Display Settings"
           title="Wallpapers & Settings"
-          className="group relative flex h-11 w-11 items-center justify-center rounded-[10px] border border-transparent font-mono text-base font-bold text-[var(--color-ink-primary)] transition-transform hover:-translate-y-1 hover:border-[var(--color-border-strong)]/60 hover:bg-[var(--color-surface-paper)]/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-teal-primary)]"
+          className="group relative flex h-11 w-11 items-center justify-center rounded-[10px] border border-transparent font-mono text-base font-bold text-[var(--color-ink-primary)] transition-transform motion-safe:hover:-translate-y-1 hover:border-[var(--color-border-strong)]/60 hover:bg-[var(--color-surface-paper)]/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-teal-primary)]"
         >
           <svg viewBox="0 0 28 28" fill="none" aria-hidden="true" className="h-7 w-7">
             <rect x="3" y="3" width="22" height="22" rx="5" fill="#E3DAC8" stroke="#2B2723" strokeWidth="1.8" />
@@ -136,7 +136,7 @@ export function FloatingDock({
           onClick={onResetWorkspace}
           aria-label="Reset Desktop Windows"
           title="Reset Desktop Layout"
-          className="group relative flex h-11 w-11 items-center justify-center rounded-[10px] border border-transparent transition-transform hover:-translate-y-1 hover:border-[var(--color-border-strong)]/60 hover:bg-[var(--color-surface-paper)]/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-teal-primary)]"
+          className="group relative flex h-11 w-11 items-center justify-center rounded-[10px] border border-transparent transition-transform motion-safe:hover:-translate-y-1 hover:border-[var(--color-border-strong)]/60 hover:bg-[var(--color-surface-paper)]/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-teal-primary)]"
         >
           <TrashBinIcon className="h-6 w-6" />
           <span className="pointer-events-none absolute -top-9 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded-[4px] border border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] px-2 py-0.5 font-sans text-[11px] font-bold text-[var(--color-ink-primary)] shadow-[var(--shadow-hard-sm)] group-hover:block group-focus-visible:block">
@@ -153,7 +153,8 @@ export function FloatingDock({
         <button
           type="button"
           onClick={onShowMobileLauncher}
-          className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 font-mono text-[11px] font-semibold ${
+          aria-current={activeWindowId === null ? 'page' : undefined}
+          className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 font-mono text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--color-teal-primary)] ${
             activeWindowId === null
               ? 'bg-[var(--color-teal-tint)] text-[var(--color-ink-primary)]'
               : 'text-[var(--color-ink-primary)]'
@@ -170,7 +171,8 @@ export function FloatingDock({
               key={id}
               type="button"
               onClick={() => onDockAppClick(id)}
-              className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 font-mono text-[11px] font-semibold ${
+              aria-current={isCurrent ? 'page' : undefined}
+              className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 font-mono text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--color-teal-primary)] ${
                 isCurrent
                   ? 'bg-[var(--color-surface-paper)] text-[var(--color-ink-primary)]'
                   : 'text-[var(--color-ink-primary)]'

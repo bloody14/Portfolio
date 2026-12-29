@@ -64,14 +64,14 @@ export interface WindowManagerState {
 const DEFAULT_MIN_WIDTH = 360;
 const DEFAULT_MIN_HEIGHT = 280;
 const MIN_VISIBLE_TITLEBAR_X = 160;
-const DOCK_RESERVE_PX = 76;
+const DOCK_RESERVE_PX = 84;
 
 const DEFAULT_APP_SIZES: Readonly<Partial<Record<AppId, { width: number; height: number }>>> = {
   about: { width: 560, height: 495 },
   projects: { width: 620, height: 450 },
   resume: { width: 740, height: 520 },
   terminal: { width: 540, height: 320 },
-  personal: { width: 740, height: 620 }
+  personal: { width: 740, height: 560 }
 };
 
 function getTitleForApp(id: AppId, overrideTitle?: string): string {
@@ -90,17 +90,16 @@ export function clampWindowBounds(
   fitInside = false
 ): WindowBounds {
   const effectiveMinW = Math.min(minWidth, Math.max(240, workspace.width - 16));
-  const effectiveMinH = Math.min(minHeight, Math.max(200, workspace.height - DOCK_RESERVE_PX));
+  const availableH = Math.max(180, workspace.height - DOCK_RESERVE_PX - (fitInside ? 8 : 0));
+  const effectiveMinH = Math.min(minHeight, availableH);
   const clampedW = Math.round(Math.max(effectiveMinW, Math.min(bounds.width, workspace.width - (fitInside ? 24 : 0))));
-  const clampedH = Math.round(
-    Math.max(effectiveMinH, Math.min(bounds.height, Math.max(effectiveMinH, workspace.height - DOCK_RESERVE_PX)))
-  );
+  const clampedH = Math.round(Math.max(effectiveMinH, Math.min(bounds.height, availableH)));
   const maxX = fitInside
     ? Math.max(0, workspace.width - clampedW - 12)
     : Math.max(0, workspace.width - Math.min(MIN_VISIBLE_TITLEBAR_X, clampedW));
   const minX = fitInside ? 8 : Math.min(0, -(clampedW - Math.min(MIN_VISIBLE_TITLEBAR_X, clampedW)));
   const clampedX = Math.round(Math.max(minX, Math.min(bounds.x, maxX)));
-  const maxY = Math.max(0, workspace.height - DOCK_RESERVE_PX - 44);
+  const maxY = Math.max(0, workspace.height - DOCK_RESERVE_PX - clampedH);
   const clampedY = Math.round(Math.max(0, Math.min(bounds.y, maxY)));
   return { x: clampedX, y: clampedY, width: clampedW, height: clampedH };
 }
@@ -226,12 +225,18 @@ export function createInitialWindowState(initialAppId: AppId = 'about'): {
   }
 
   const preferredSize = DEFAULT_APP_SIZES[initialAppId] ?? { width: 720, height: 460 };
-  const initialBounds: WindowBounds = {
-    x: 42,
-    y: 28,
-    width: preferredSize.width,
-    height: preferredSize.height
-  };
+  const initialBounds: WindowBounds = clampWindowBounds(
+    {
+      x: 42,
+      y: 28,
+      width: preferredSize.width,
+      height: preferredSize.height
+    },
+    { width: 1200, height: 720 },
+    DEFAULT_MIN_WIDTH,
+    DEFAULT_MIN_HEIGHT,
+    true
+  );
   const initialWin: WindowInstance = {
     id: initialAppId,
     title: getTitleForApp(initialAppId),
@@ -315,7 +320,7 @@ function createWindowStateCreator(initialAppId: AppId = 'about') {
         height: preferred.height
       };
       const effectiveViewportW = state.workspace.viewportWidth ?? state.workspace.width;
-      const clampedNormal = clampWindowBounds(rawBounds, state.workspace);
+      const clampedNormal = clampWindowBounds(rawBounds, state.workspace, DEFAULT_MIN_WIDTH, DEFAULT_MIN_HEIGHT, true);
       const isTabletAutoMax = effectiveViewportW >= 768 && effectiveViewportW < 1024;
       const bounds = isTabletAutoMax ? buildMaximizedBounds(state.workspace) : clampedNormal;
 

@@ -73,12 +73,30 @@ export function TopMenuBar({
   onOpenContact
 }: TopMenuBarProps) {
   const [openMenu, setOpenMenu] = useState<MenuKey>(null);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const barRef = useRef<HTMLElement | null>(null);
+  const menuTriggerRefs = useRef<Partial<Record<Exclude<MenuKey, null>, HTMLButtonElement | null>>>({});
+
+  useEffect(() => {
+    if (typeof document === 'undefined') {
+      return;
+    }
+    const syncFs = () => setIsFullscreen(document.fullscreenElement !== null);
+    syncFs();
+    document.addEventListener('fullscreenchange', syncFs);
+    return () => document.removeEventListener('fullscreenchange', syncFs);
+  }, []);
 
   useEffect(() => {
     if (openMenu === null) {
       return;
     }
+    const focusTimer = window.setTimeout(() => {
+      const firstItem = barRef.current?.querySelector<HTMLElement>(
+        '[role="menu"] [role="menuitem"], [role="menu"] [role="menuitemradio"]'
+      );
+      firstItem?.focus();
+    }, 10);
     const handlePointerDown = (event: PointerEvent) => {
       if (barRef.current !== null && !barRef.current.contains(event.target as Node)) {
         setOpenMenu(null);
@@ -86,12 +104,26 @@ export function TopMenuBar({
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        const prev = openMenu;
         setOpenMenu(null);
+        menuTriggerRefs.current[prev]?.focus();
+      } else if (event.key === 'Tab') {
+        setOpenMenu(null);
+      } else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+        const order: readonly Exclude<MenuKey, null>[] = ['apps', 'windows', 'wallpaper', 'help'];
+        const idx = order.indexOf(openMenu);
+        if (idx >= 0) {
+          event.preventDefault();
+          const delta = event.key === 'ArrowRight' ? 1 : -1;
+          const next = order[(idx + delta + order.length) % order.length]!;
+          setOpenMenu(next);
+        }
       }
     };
     window.addEventListener('pointerdown', handlePointerDown);
     window.addEventListener('keydown', handleKeyDown);
     return () => {
+      window.clearTimeout(focusTimer);
       window.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('keydown', handleKeyDown);
     };
@@ -139,6 +171,9 @@ export function TopMenuBar({
         <div className="relative ml-1 hidden md:flex items-center gap-0.5">
           <div className="relative">
             <button
+              ref={(el) => {
+                menuTriggerRefs.current.apps = el;
+              }}
               type="button"
               aria-expanded={openMenu === 'apps'}
               aria-haspopup="menu"
@@ -181,6 +216,9 @@ export function TopMenuBar({
 
           <div className="relative">
             <button
+              ref={(el) => {
+                menuTriggerRefs.current.windows = el;
+              }}
               type="button"
               aria-expanded={openMenu === 'windows'}
               aria-haspopup="menu"
@@ -246,6 +284,9 @@ export function TopMenuBar({
 
           <div className="relative">
             <button
+              ref={(el) => {
+                menuTriggerRefs.current.wallpaper = el;
+              }}
               type="button"
               aria-expanded={openMenu === 'wallpaper'}
               aria-haspopup="menu"
@@ -299,6 +340,9 @@ export function TopMenuBar({
 
           <div className="relative">
             <button
+              ref={(el) => {
+                menuTriggerRefs.current.help = el;
+              }}
               type="button"
               aria-expanded={openMenu === 'help'}
               aria-haspopup="menu"
@@ -423,7 +467,7 @@ export function TopMenuBar({
 
         <button
           type="button"
-          aria-pressed={false}
+          aria-pressed={isFullscreen}
           onClick={handleFullScreenToggle}
           className="hidden xl:inline-flex whitespace-nowrap rounded-[5px] border border-[var(--color-border-strong)]/40 bg-[var(--color-surface-paper)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--color-ink-primary)] hover:bg-[var(--color-teal-tint)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-ink-primary)]"
         >

@@ -1,7 +1,7 @@
 import { hydrateRoot } from 'react-dom/client';
 import './styles/main.css';
 import { App } from './App.tsx';
-import { preloadAppComponentMap } from './appRegistry.ts';
+import { loadAppComponentById, preloadAppComponentMap } from './appRegistry.ts';
 import { resolveAppFromRoute } from './lib/urlSafety.ts';
 
 interface HydrationErrorRecord {
@@ -26,7 +26,10 @@ async function boot(): Promise<void> {
 
   window.__portfolioHydrationErrors = [];
 
-  hydrateRoot(rootEl, <App ssgRoute={ssgRoute} routeComponents={routeComponents} />, {
+  hydrateRoot(
+    rootEl,
+    <App ssgRoute={ssgRoute} routeComponents={routeComponents} loadAppComponent={loadAppComponentById} />,
+    {
     identifierPrefix: 'os-',
     onRecoverableError(error, errorInfo) {
       const msg = error instanceof Error ? error.message : String(error);

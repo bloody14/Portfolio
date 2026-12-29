@@ -34,13 +34,34 @@ function visit(node: Node, filePath: string, errors: string[]): void {
       if (/^on/i.test(attr.name)) {
         errors.push(`${filePath}: forbidden inline event handler "${attr.name}" on <${tag}>`);
       }
-      if ((attr.name === 'src' || attr.name === 'href' || attr.name === 'action' || attr.name === 'formaction' || attr.name === 'poster') && UNSAFE_URI_RE.test(attr.value)) {
-        errors.push(`${filePath}: forbidden URI scheme "${attr.value}" on <${tag}>`);
+      const attrLower = attr.name.toLowerCase();
+      if (
+        (attrLower === 'src' ||
+          attrLower === 'href' ||
+          attrLower === 'xlink:href' ||
+          attrLower === 'action' ||
+          attrLower === 'formaction' ||
+          attrLower === 'poster') &&
+        UNSAFE_URI_RE.test(attr.value)
+      ) {
+        errors.push(`${filePath}: forbidden URI scheme "${attr.value}" on <${tag}> (${attr.name})`);
+      }
+      if (attrLower === 'srcset') {
+        const candidates = attr.value.split(',').map((part) => part.trim().split(/\s+/)[0] ?? '');
+        for (const candidate of candidates) {
+          if (UNSAFE_URI_RE.test(candidate)) {
+            errors.push(`${filePath}: forbidden srcset URI scheme "${candidate}" on <${tag}>`);
+          }
+        }
       }
     }
 
-    if (tag === 'style') {
-      errors.push(`${filePath}: forbidden inline <style> tag`);
+    if (tag === 'style' || tag === 'base' || tag === 'object' || tag === 'embed' || tag === 'foreignobject') {
+      errors.push(`${filePath}: forbidden <${tag}> tag`);
+    }
+
+    if (tag === 'meta' && getAttr(node, 'http-equiv')?.toLowerCase() === 'refresh') {
+      errors.push(`${filePath}: forbidden <meta http-equiv="refresh"> tag`);
     }
 
     if (tag === 'iframe') {
@@ -91,6 +112,13 @@ function visit(node: Node, filePath: string, errors: string[]): void {
   }
 }
 
+export function validateHtmlCspDocument(html: string, fileLabel = '<inline>'): string[] {
+  const doc = parse(html);
+  const errors: string[] = [];
+  visit(doc, fileLabel, errors);
+  return errors;
+}
+
 async function main(): Promise<void> {
   const distDir = path.resolve('dist');
   const htmlFiles = await collectHtmlFiles(distDir);
@@ -101,8 +129,7 @@ async function main(): Promise<void> {
   const errors: string[] = [];
   for (const filePath of htmlFiles) {
     const html = await fs.readFile(filePath, 'utf8');
-    const doc = parse(html);
-    visit(doc, path.relative(distDir, filePath), errors);
+    errors.push(...validateHtmlCspDocument(html, path.relative(distDir, filePath)));
   }
 
   if (errors.length > 0) {
@@ -111,4 +138,6 @@ async function main(): Promise<void> {
   console.log(`verify-csp-html (parse5 AST): PASSED across ${String(htmlFiles.length)} HTML files`);
 }
 
-void main();
+if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === path.resolve(import.meta.filename)) {
+  void main();
+}

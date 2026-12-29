@@ -16,13 +16,14 @@ import { Game2048Game } from './Game2048Game.tsx';
 export interface PersonalAppProps {
   readonly onOpenApp?: ((id: AppId) => void) | undefined;
   readonly onOpenContact?: (() => void) | undefined;
+  readonly isWindowOccluded?: boolean | undefined;
   readonly spotifyUrlOverride?: string | null | undefined;
 }
 
 type PersonalTab = 'interests' | 'music' | 'games';
 type ActiveGame = 'snake' | 'memory' | '2048';
 
-export function PersonalApp({ spotifyUrlOverride }: PersonalAppProps = {}) {
+export function PersonalApp({ isWindowOccluded = false, spotifyUrlOverride }: PersonalAppProps = {}) {
   const [tab, setTab] = useState<PersonalTab>('interests');
   const [selectedTrackId, setSelectedTrackId] = useState<string>(
     MUSIC_PLAYLIST_PLACEHOLDERS[0]?.id ?? 'track-1'
@@ -126,6 +127,9 @@ export function PersonalApp({ spotifyUrlOverride }: PersonalAppProps = {}) {
                     <OwnerPortraitFrame
                       src={item.src}
                       alt={item.alt}
+                      loading="lazy"
+                      width={400}
+                      height={400}
                       sizeClass="aspect-square w-full"
                     />
                   </div>
@@ -180,19 +184,32 @@ export function PersonalApp({ spotifyUrlOverride }: PersonalAppProps = {}) {
             {resolvedSpotify !== null ? (
               <div className="mt-3 space-y-2.5">
                 {!embedBlockedOrFallback ? (
-                  <div className="overflow-x-auto">
-                    <iframe
-                      src={resolvedSpotify.embedUrl}
-                      title={`${SPOTIFY_PLAYLIST_CONFIG.title} — Official Spotify Embed`}
-                      loading="lazy"
-                      width="100%"
-                      height={352}
-                      allow="encrypted-media; clipboard-write"
-                      referrerPolicy="strict-origin-when-cross-origin"
-                      onError={() => setEmbedBlockedOrFallback(true)}
-                      className="min-w-[250px] w-full rounded-[var(--radius-control)] border-[1.5px] border-[var(--color-border-strong)] bg-[#1B1D1B]"
-                    />
-                  </div>
+                  isWindowOccluded ? (
+                    <div
+                      role="status"
+                      className="flex h-[352px] w-full flex-col items-center justify-center gap-1 rounded-[var(--radius-control)] border-[1.5px] border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-paper)]/95 p-4 text-center text-xs text-[var(--color-ink-secondary)]"
+                    >
+                      <p className="font-mono font-bold text-[var(--color-ink-primary)]">
+                        Spotify Player Hidden While Covered
+                      </p>
+                      <p>Focus Personal Corner or close active overlays to interact with the embed.</p>
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <iframe
+                        src={resolvedSpotify.embedUrl}
+                        title={`${SPOTIFY_PLAYLIST_CONFIG.title} — Official Spotify Embed`}
+                        loading="lazy"
+                        width="100%"
+                        height={352}
+                        sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+                        allow="encrypted-media; clipboard-write"
+                        referrerPolicy="strict-origin-when-cross-origin"
+                        onError={() => setEmbedBlockedOrFallback(true)}
+                        className="min-w-[250px] w-full rounded-[var(--radius-control)] border-[1.5px] border-[var(--color-border-strong)] bg-[#1B1D1B]"
+                      />
+                    </div>
+                  )
                 ) : (
                   <div
                     role="status"

@@ -402,6 +402,8 @@ export function ProjectsApp({
                             <img
                               src={imgSrc}
                               alt={`${activeStudy.projectName} interface screenshot ${idx + 1} — ${caption}`}
+                              width={1200}
+                              height={630}
                               loading="lazy"
                               className="h-auto w-full object-cover"
                             />

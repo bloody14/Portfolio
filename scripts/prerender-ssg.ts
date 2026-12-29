@@ -8,6 +8,7 @@ interface ManifestChunk {
   readonly isEntry?: boolean;
   readonly src?: string;
   readonly css?: readonly string[];
+  readonly imports?: readonly string[];
 }
 
 interface RouteMeta {
@@ -15,7 +16,7 @@ interface RouteMeta {
   readonly outFile: string;
   readonly title: string;
   readonly description: string;
-  readonly lazySuffix?: string;
+  readonly lazySuffixes?: readonly string[];
 }
 
 const ROUTES: readonly RouteMeta[] = [
@@ -23,67 +24,86 @@ const ROUTES: readonly RouteMeta[] = [
     route: '/',
     outFile: 'index.html',
     title: 'Personal Developer OS — Build. Explore. Innovate.',
-    description: 'Interactive developer portfolio positioning an AI Engineer with Backend & SDE foundations.'
+    description: 'Interactive developer portfolio positioning an AI Engineer with Backend & SDE foundations.',
+    lazySuffixes: [
+      'src/apps/about/AboutApp.tsx',
+      'src/apps/projects/ProjectsApp.tsx',
+      'src/apps/terminal/TerminalApp.tsx'
+    ]
+  },
+  {
+    route: '/about',
+    outFile: 'about/index.html',
+    title: 'About Me — Personal Developer OS',
+    description: 'Education, backend engineering foundations, and AI engineering focus.',
+    lazySuffixes: [
+      'src/apps/about/AboutApp.tsx',
+      'src/apps/projects/ProjectsApp.tsx',
+      'src/apps/terminal/TerminalApp.tsx'
+    ]
   },
   {
     route: '/projects',
     outFile: 'projects/index.html',
     title: 'Project Studio — Personal Developer OS',
-    description: 'Verified software and AI engineering case studies.'
+    description: 'Verified software and AI engineering case studies.',
+    lazySuffixes: ['src/apps/projects/ProjectsApp.tsx']
   },
   {
     route: '/resume',
     outFile: 'resume/index.html',
     title: 'Resume & Achievements — Personal Developer OS',
     description: 'Accessible resume view and engineering qualifications.',
-    lazySuffix: 'src/apps/resume/ResumeApp.tsx'
+    lazySuffixes: ['src/apps/resume/ResumeApp.tsx']
   },
   {
     route: '/terminal',
     outFile: 'terminal/index.html',
     title: 'Developer Terminal — Personal Developer OS',
-    description: 'Simulated allowlisted developer terminal interface.'
+    description: 'Simulated allowlisted developer terminal interface.',
+    lazySuffixes: ['src/apps/terminal/TerminalApp.tsx']
   },
   {
     route: '/labs/backend',
     outFile: 'labs/backend/index.html',
     title: 'Backend & System Design Studio — Personal Developer OS',
     description: 'Interactive API lifecycle, RBAC, Redis cache, queue, and rate-limiter explorations.',
-    lazySuffix: 'src/apps/labs/BackendStudioApp.tsx'
+    lazySuffixes: ['src/apps/labs/BackendStudioApp.tsx']
   },
   {
     route: '/labs/rag',
     outFile: 'labs/rag/index.html',
     title: 'RAG Studio — Personal Developer OS',
     description: 'Deterministic client-side chunking, hybrid BM25/vector RRF retrieval, and grounding explorer.',
-    lazySuffix: 'src/apps/labs/RagStudioApp.tsx'
+    lazySuffixes: ['src/apps/labs/RagStudioApp.tsx']
   },
   {
     route: '/labs/agents-mcp',
     outFile: 'labs/agents-mcp/index.html',
     title: 'Agent Lab — Personal Developer OS',
     description: 'Interactive 7-stage agentic workflow explorer and Zod strict schema boundary sandbox.',
-    lazySuffix: 'src/apps/labs/AgentLabApp.tsx'
+    lazySuffixes: ['src/apps/labs/AgentLabApp.tsx']
   },
   {
     route: '/labs/llm',
     outFile: 'labs/llm/index.html',
     title: 'LLM & Model Lab — Personal Developer OS',
     description: 'Tokenization, causal self-attention, quantization, and GQA VRAM estimation workbench.',
-    lazySuffix: 'src/apps/labs/LlmStudioApp.tsx'
+    lazySuffixes: ['src/apps/labs/LlmStudioApp.tsx']
   },
   {
     route: '/personal',
     outFile: 'personal/index.html',
     title: 'Personal Corner — Personal Developer OS',
     description: 'Personal interests, Spotify playlist slot, gallery, and offline Snake, Memory Match & 2048 games.',
-    lazySuffix: 'src/apps/personal/PersonalApp.tsx'
+    lazySuffixes: ['src/apps/personal/PersonalApp.tsx']
   },
   {
     route: '/404',
     outFile: '404.html',
     title: '404 Not Found — Personal Developer OS',
-    description: 'Requested OS route could not be found.'
+    description: 'Requested OS route could not be found.',
+    lazySuffixes: ['src/apps/about/AboutApp.tsx']
   }
 ];
 
@@ -129,23 +149,30 @@ async function main(): Promise<void> {
     .replace(/<script\b[^>]*type="module"[^>]*><\/script>\s*/gi, '')
     .replace(/<link\b[^>]*rel="(stylesheet|modulepreload)"[^>]*>\s*/gi, '');
 
+  const preloadChunks = async (chunkKeys: readonly string[], seenFiles: Set<string>, outTags: string[]) => {
+    for (const key of chunkKeys) {
+      const chunk = manifest[key] ?? Object.values(manifest).find((c) => c.src === key);
+      if (chunk === undefined || seenFiles.has(chunk.file)) {
+        continue;
+      }
+      seenFiles.add(chunk.file);
+      const sri = computeSri(await fs.readFile(path.join(distDir, chunk.file)));
+      outTags.push(`<link rel="modulepreload" href="/${escapeHtmlAttr(chunk.file)}" integrity="${sri}" crossorigin="anonymous" />`);
+    }
+  };
+
   for (const item of ROUTES) {
     const appHtml = ssrMod.renderRoute(item.route);
     const extraPreloads: string[] = [];
-    if (item.lazySuffix !== undefined) {
-      const routeChunk = manifest[item.lazySuffix] ?? Object.values(manifest).find((c) => c.src === item.lazySuffix);
-      if (routeChunk !== undefined) {
-        const routeSri = computeSri(await fs.readFile(path.join(distDir, routeChunk.file)));
-        extraPreloads.push(
-          `<link rel="modulepreload" href="/${routeChunk.file}" integrity="${routeSri}" crossorigin="anonymous" />`
-        );
-      }
-    }
+    const seenPreloadFiles = new Set<string>([jsFile]);
+    await preloadChunks(entryChunk.imports ?? [], seenPreloadFiles, extraPreloads);
+    await preloadChunks(item.lazySuffixes ?? [], seenPreloadFiles, extraPreloads);
 
     const headInject = [
       `<title>${escapeHtmlText(item.title)}</title>`,
       `<meta name="description" content="${escapeHtmlAttr(item.description)}" />`,
       `<link rel="canonical" href="${escapeHtmlAttr(item.route === '/404' ? '/404.html' : item.route)}" />`,
+      `<link rel="preload" as="font" type="font/woff2" href="/fonts/plus-jakarta-sans-latin-wght-normal.woff2" crossorigin="anonymous" />`,
       ...cssTags,
       `<link rel="modulepreload" href="/${escapeHtmlAttr(jsFile)}" integrity="${escapeHtmlAttr(jsSri)}" crossorigin="anonymous" />`,
       ...extraPreloads,

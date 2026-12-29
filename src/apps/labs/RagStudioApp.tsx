@@ -135,7 +135,7 @@ export function RagStudioApp({ onOpenApp }: RagStudioAppProps) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Type a search question…"
-            className="w-full rounded-[4px] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] px-3 py-2 font-sans text-sm text-[var(--color-ink-primary)] outline-none focus:border-[var(--color-teal-primary)]"
+            className="w-full rounded-[4px] border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] px-3 py-2 font-sans text-sm text-[var(--color-ink-primary)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-teal-primary)]"
           />
         </div>
 

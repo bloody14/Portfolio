@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { z } from 'zod';
 import { DRAFT_PROJECT_CASE_STUDIES } from '../src/data/verified/candidateCaseStudies.ts';
 import { EDITABLE_OWNER_CONTENT } from '../src/data/verified/ownerContent.ts';
@@ -185,6 +187,25 @@ for (const trackUrl of SPOTIFY_PLAYLIST_CONFIG.featuredTrackUrls) {
 
 if (OWNER_GALLERY_ITEMS.length === 0) {
   throw new Error('Gallery items unexpectedly empty');
+}
+
+const publicRoot = path.resolve('public');
+const requiredLocalAssets: string[] = [
+  ...OWNER_GALLERY_ITEMS.map((item) => item.src),
+  ...parsedDrafts.flatMap((study) => study.evidenceAndScreenshots.screenshotAssets),
+  ...parsed.verifiedProjects.flatMap((proj) => proj.evidence.screenshotAssets)
+];
+if (OWNER_CONTACTS.resumePdfUrl !== null && OWNER_CONTACTS.resumePdfUrl.startsWith('/')) {
+  requiredLocalAssets.push(OWNER_CONTACTS.resumePdfUrl);
+}
+for (const assetRel of requiredLocalAssets) {
+  if (!assetRel.startsWith('/')) {
+    continue;
+  }
+  const diskPath = path.join(publicRoot, assetRel.slice(1));
+  if (!fs.existsSync(diskPath)) {
+    throw new Error(`Missing public asset referenced in verified data: ${assetRel} (${diskPath})`);
+  }
 }
 
 console.log(
