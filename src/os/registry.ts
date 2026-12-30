@@ -102,3 +102,17 @@ export const APP_DESCRIPTORS: readonly AppDescriptor[] = [
     shortcutCategory: 'personal'
   }
 ];
+
+export const CANONICAL_APP_IDS: readonly [AppId, ...AppId[]] = [
+  'about',
+  'projects',
+  'resume',
+  'terminal',
+  'backend-studio',
+  'rag-lab',
+  'agent-mcp-studio',
+  'llm-studio',
+  'personal'
+];
+
+export const CANONICAL_APP_ID_SET: ReadonlySet<AppId> = new Set<AppId>(CANONICAL_APP_IDS);

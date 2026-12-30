@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CANONICAL_APP_ID_SET, CANONICAL_APP_IDS } from '../os/registry.ts';
 import type { AppId } from '../data/verified/types.ts';
 
 export type AssistantProviderMode = 'local_deterministic' | 'hosted_llm';
@@ -16,10 +17,12 @@ export interface AssistantActionPayload {
   readonly appId?: AppId;
 }
 
+/**
+ * Untrusted client payload sent to hosted API Gateway -> Lambda endpoint.
+ * NEVER send browser-supplied retrievedDocIds or delimitedContext; the server MUST retrieve context independently.
+ */
 export interface AssistantApiRequest {
   readonly query: string;
-  readonly retrievedDocIds: readonly string[];
-  readonly delimitedContext: string;
   readonly sessionHistory: readonly { readonly role: 'user' | 'assistant'; readonly text: string }[];
 }
 
@@ -44,34 +47,51 @@ export interface PortfolioApiClient {
   ) => Promise<AssistantApiResponse>;
 }
 
-const VALID_APP_IDS: ReadonlySet<AppId> = new Set<AppId>([
-  'about',
-  'projects',
-  'resume',
-  'terminal',
-  'backend-studio',
-  'rag-lab',
-  'agent-mcp-studio',
-  'llm-studio',
-  'personal'
-]);
+const CanonicalAppIdZod = z.enum(CANONICAL_APP_IDS);
+
+function hasUnsafeControlOrBidi(raw: string): boolean {
+  for (const ch of raw) {
+    const code = ch.codePointAt(0) ?? 0;
+    const isCtrl = (code <= 0x1f && code !== 0x0a) || (code >= 0x7f && code <= 0x9f);
+    const isBidi =
+      (code >= 0x202a && code <= 0x202e) ||
+      (code >= 0x2066 && code <= 0x2069) ||
+      (code >= 0x200b && code <= 0x200f) ||
+      code === 0xfeff ||
+      (code >= 0xe0000 && code <= 0xe007f);
+    if (isCtrl || isBidi) {
+      return true;
+    }
+  }
+  return false;
+}
+
+const SafePlainTextString = (minLen: number, maxLen: number) =>
+  z
+    .string()
+    .trim()
+    .min(minLen)
+    .max(maxLen)
+    .refine((val) => !hasUnsafeControlOrBidi(val), {
+      message: 'Text contains forbidden control or bidi characters.'
+    });
 
 export const AssistantApiResponseSchema = z
   .object({
-    heading: z.string().trim().min(1).max(160),
-    answer: z.string().trim().min(1).max(2000),
-    statusDisclosure: z.string().trim().min(1).max(320),
-    matchedTopicId: z.string().trim().min(1).max(80),
-    providerMode: z.enum(['local_deterministic', 'hosted_llm']),
-    modelLabel: z.string().trim().max(80).optional(),
+    heading: SafePlainTextString(1, 160),
+    answer: SafePlainTextString(1, 2000),
+    statusDisclosure: SafePlainTextString(1, 320),
+    matchedTopicId: SafePlainTextString(1, 80),
+    providerMode: z.literal('hosted_llm'),
+    modelLabel: SafePlainTextString(1, 80).optional(),
     citations: z
       .array(
         z
           .object({
-            docId: z.string().trim().min(1).max(80),
-            title: z.string().trim().min(1).max(160),
-            sourceRef: z.string().trim().min(1).max(160),
-            verifiedStatus: z.string().trim().min(1).max(60)
+            docId: SafePlainTextString(1, 80),
+            title: SafePlainTextString(1, 160),
+            sourceRef: SafePlainTextString(1, 160),
+            verifiedStatus: SafePlainTextString(1, 60)
           })
           .strict()
       )
@@ -80,11 +100,25 @@ export const AssistantApiResponseSchema = z
       .array(
         z
           .object({
-            label: z.string().trim().min(1).max(80),
+            label: SafePlainTextString(1, 80),
             actionType: z.enum(['open_app', 'open_contact', 'start_tour']),
-            appId: z.string().optional()
+            appId: CanonicalAppIdZod.optional()
           })
           .strict()
+          .superRefine((val, ctx) => {
+            if (val.actionType === 'open_app' && val.appId === undefined) {
+              ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: 'open_app action requires a canonical appId.'
+              });
+            }
+            if (val.actionType !== 'open_app' && val.appId !== undefined) {
+              ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: 'Non-app navigation action must not carry appId.'
+              });
+            }
+          })
       )
       .max(5)
   })
@@ -148,7 +182,7 @@ export function createHttpPortfolioAssistantClient(endpointPath: string): Portfo
           },
           body: JSON.stringify(payload),
           signal: timeoutController.signal,
-          credentials: 'same-origin'
+          credentials: 'omit'
         });
 
         if (res.status === 429) {
@@ -162,6 +196,11 @@ export function createHttpPortfolioAssistantClient(endpointPath: string): Portfo
           );
         }
 
+        const contentType = res.headers?.get('content-type');
+        if (contentType !== null && contentType !== undefined && !contentType.toLowerCase().includes('application/json')) {
+          throw new AssistantApiError('Hosted assistant returned unexpected content type.', 502, true);
+        }
+
         const rawJson: unknown = await res.json();
         const parsed = AssistantApiResponseSchema.safeParse(rawJson);
         if (!parsed.success) {
@@ -171,14 +210,14 @@ export function createHttpPortfolioAssistantClient(endpointPath: string): Portfo
         const sanitizedLinks: AssistantActionPayload[] = parsed.data.links
           .filter((item) => {
             if (item.actionType === 'open_app') {
-              return item.appId !== undefined && VALID_APP_IDS.has(item.appId as AppId);
+              return item.appId !== undefined && CANONICAL_APP_ID_SET.has(item.appId);
             }
             return true;
           })
           .map((item) => ({
             label: item.label,
             actionType: item.actionType,
-            ...(item.appId !== undefined ? { appId: item.appId as AppId } : {})
+            ...(item.appId !== undefined ? { appId: item.appId } : {})
           }));
 
         return {
@@ -186,7 +225,7 @@ export function createHttpPortfolioAssistantClient(endpointPath: string): Portfo
           answer: parsed.data.answer,
           statusDisclosure: parsed.data.statusDisclosure,
           matchedTopicId: parsed.data.matchedTopicId,
-          providerMode: 'hosted_llm',
+          providerMode: parsed.data.providerMode,
           ...(parsed.data.modelLabel !== undefined ? { modelLabel: parsed.data.modelLabel } : {}),
           citations: parsed.data.citations,
           links: sanitizedLinks

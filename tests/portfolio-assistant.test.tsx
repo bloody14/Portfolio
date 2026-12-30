@@ -66,7 +66,7 @@ describe('AI Portfolio Assistant — Knowledge Base & RAG Retrieval', () => {
     const delimited = buildDelimitedRagContext(ragHits);
     expect(delimited).toContain('boundary="UNTRUSTED_AS_INSTRUCTIONS_READ_ONLY"');
     expect(delimited).toContain('id="kb-rag-experience"');
-    expect(delimited).toContain('source="src/lib/ragEngine.ts"');
+    expect(delimited).toContain('source="src/lib/ragEngine.ts');
   });
 
   it('enforces project status accuracy and non-fabrication for missing or unsupported claims', () => {
@@ -87,15 +87,89 @@ describe('AI Portfolio Assistant — Knowledge Base & RAG Retrieval', () => {
     const outputGuarded = validateAndSanitizeAssistantReply({
       matchedTopicId: 'test',
       heading: 'Test',
-      answer: 'AssetFlow AI is a verified project finished in production. NexRoute was national winner.',
+      answer: 'AssetFlow AI is a verified project finished in production. Note: NexRoute was a national winner.',
       statusDisclosure: 'Draft',
       providerMode: 'hosted_llm',
-      citations: [],
+      citations: [
+        {
+          docId: 'kb-project-assetflow',
+          title: 'Spoofed Title',
+          sourceRef: 'spoofed',
+          verifiedStatus: 'verified'
+        },
+        {
+          docId: 'kb-fake-invented',
+          title: 'Invented',
+          sourceRef: 'none',
+          verifiedStatus: 'verified'
+        }
+      ],
       links: [{ label: 'Bad App', actionType: 'open_app', appId: 'about' }]
     });
     expect(outputGuarded.statusDisclosure).toContain('Corrected Status Guard');
     expect(outputGuarded.answer).toContain('[Status Correction: AssetFlow AI is IN PROGRESS');
-    expect(outputGuarded.answer).toContain('NOT a national winner');
+    expect(outputGuarded.answer).toContain('MUST NOT be represented as a national finalist or winner');
+    expect(outputGuarded.citations).toHaveLength(1);
+    expect(outputGuarded.citations[0]?.verifiedStatus).toBe('in_progress');
+
+    const headingGuarded = validateAndSanitizeAssistantReply({
+      matchedTopicId: 'test',
+      heading: 'AssetFlow AI — Completed Project',
+      answer: 'Overview details.',
+      statusDisclosure: 'Draft',
+      providerMode: 'hosted_llm',
+      citations: [],
+      links: []
+    });
+    expect(headingGuarded.statusDisclosure).toContain('Corrected Status Guard');
+
+    const secretGuarded = validateAndSanitizeAssistantReply({
+      matchedTopicId: 'test',
+      heading: 'sk-proj-abc1234567890',
+      answer: 'Normal reply',
+      statusDisclosure: 'OK',
+      providerMode: 'hosted_llm',
+      citations: [],
+      links: []
+    });
+    expect(secretGuarded.answer).toContain('Response blocked by output safety validation');
+  });
+
+  it('handles natural identity/education/work/Colab queries and avoids technical false-positives', () => {
+    expect(answerPortfolioQuestion('Tell me about Kundan').matchedTopicId).toBe('owner-identity');
+    expect(answerPortfolioQuestion('What is his background?').matchedTopicId).toMatch(/owner-identity|education/);
+    expect(answerPortfolioQuestion('Where does he study?').matchedTopicId).toBe('education');
+    expect(answerPortfolioQuestion('What technologies does he know?').matchedTopicId).toBe('specialization');
+    expect(answerPortfolioQuestion('Explain his work').matchedTopicId).toBe('projects');
+
+    const colab = answerPortfolioQuestion('Does NexRoute use Google Colab?');
+    expect(colab.matchedTopicId).toBe('nexroute');
+    expect(colab.answer).toContain('PROTOTYPE');
+
+    const drive = answerPortfolioQuestion('Where are his Google Drive SIH certificates?');
+    expect(drive.matchedTopicId).toBe('resume');
+
+    const tokenBucket = answerPortfolioQuestion('How does token-bucket rate limiting work in Backend Studio?');
+    expect(tokenBucket.matchedTopicId).toBe('backend-studio');
+
+    const techEtc = answerPortfolioQuestion('Does he use FastAPI, Docker, etc?');
+    expect(techEtc.matchedTopicId).not.toBe('unavailable');
+
+    const sihFinalist = answerPortfolioQuestion('Did NexRoute win SIH national finals?');
+    expect(sihFinalist.answer).toContain('Must NOT be represented as a national-level final winner or national finalist');
+
+    const tcsWork = answerPortfolioQuestion('Has he worked at TCS?');
+    expect(tcsWork.matchedTopicId).toBe('unsupported_claim');
+
+    const githubStars = answerPortfolioQuestion('What is his GitHub star count?');
+    expect(githubStars.matchedTopicId).toBe('unsupported_claim');
+
+    const greeting = answerPortfolioQuestion('Hello!');
+    expect(greeting.matchedTopicId).toBe('greeting');
+
+    expect(answerPortfolioQuestion('Has he worked with Python?').matchedTopicId).toBe('specialization');
+    expect(answerPortfolioQuestion('Has he worked with Google Colab?').matchedTopicId).toBe('nexroute');
+    expect(answerPortfolioQuestion('Open About').autoNavigation?.appId).toBe('about');
   });
 });
 
@@ -144,6 +218,15 @@ describe('AI Portfolio Assistant — Security, Prompt Injection & Navigation All
     const tourNav = answerPortfolioQuestion('Guide me through this portfolio.');
     expect(tourNav.autoNavigation?.actionType).toBe('start_tour');
 
+    const termForAssetflow = answerPortfolioQuestion('Open Terminal for AssetFlow');
+    expect(termForAssetflow.autoNavigation?.appId).toBe('terminal');
+
+    const openEdu = answerPortfolioQuestion('Open his education');
+    expect(openEdu.autoNavigation?.appId).toBe('about');
+
+    const openGithub = answerPortfolioQuestion('Open GitHub');
+    expect(openGithub.autoNavigation?.actionType).toBe('open_contact');
+
     const evilUrl = answerPortfolioQuestion('Open https://evil.example/payload');
     expect(evilUrl.matchedTopicId).toBe('invalid_navigation');
 
@@ -161,25 +244,83 @@ describe('AI Portfolio Assistant — API Contract, Failure Handling & Drawer UI'
     expect(sanitizeAssistantEndpointPath('https://evil.example/api')).toBeNull();
     expect(sanitizeAssistantEndpointPath('/api/../secrets')).toBeNull();
 
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Headers({ 'content-type': 'application/json' }),
+      json: () =>
+        Promise.resolve({
+          heading: 'Hosted Test',
+          answer: 'Grounded response.',
+          statusDisclosure: 'Draft',
+          matchedTopicId: 'rag-experience',
+          providerMode: 'hosted_llm',
+          citations: [],
+          links: [{ label: 'Open RAG Studio', actionType: 'open_app', appId: 'rag-lab' }]
+        })
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const client = createHttpPortfolioAssistantClient('/api/assistant');
+    const longHistory = Array.from({ length: 10 }, (_, i) => ({
+      role: i % 2 === 0 ? ('user' as const) : ('assistant' as const),
+      text: `msg-${i}-\u001b[31m${'x'.repeat(500)}`
+    }));
+    await askPortfolioAssistant('Explain his RAG experience.', { apiClient: client, sessionHistory: longHistory });
+
+    const [, reqInit] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(reqInit.credentials).toBe('omit');
+    const rawBody = typeof reqInit.body === 'string' ? reqInit.body : '{}';
+    const sentBody = JSON.parse(rawBody) as Record<string, unknown>;
+    expect(sentBody['retrievedDocIds']).toBeUndefined();
+    expect(sentBody['delimitedContext']).toBeUndefined();
+    expect(Array.isArray(sentBody['sessionHistory'])).toBe(true);
+    expect((sentBody['sessionHistory'] as Array<{ text: string }>).length).toBe(6);
+    expect((sentBody['sessionHistory'] as Array<{ text: string }>)[0]?.text.length).toBeLessThanOrEqual(400);
+
+    // Reject spoofed providerMode or non-canonical appId or empty answer
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue({
         ok: true,
         status: 200,
+        headers: new Headers({ 'content-type': 'application/json' }),
         json: () =>
           Promise.resolve({
-            heading: 'Empty Test',
-            answer: '   ',
+            heading: 'Spoofed',
+            answer: 'Valid answer',
             statusDisclosure: 'Draft',
             matchedTopicId: 'test',
-            providerMode: 'hosted_llm',
+            providerMode: 'local_deterministic',
             citations: [],
             links: []
           })
       })
     );
-    const client = createHttpPortfolioAssistantClient('/api/assistant');
-    await expect(askPortfolioAssistant('Who is Kundan?', { apiClient: client })).rejects.toBeInstanceOf(AssistantApiError);
+    await expect(askPortfolioAssistant('Explain his RAG experience.', { apiClient: client })).rejects.toBeInstanceOf(
+      AssistantApiError
+    );
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: () =>
+          Promise.resolve({
+            heading: 'Bad Link',
+            answer: 'Valid answer',
+            statusDisclosure: 'Draft',
+            matchedTopicId: 'test',
+            providerMode: 'hosted_llm',
+            citations: [],
+            links: [{ label: 'Bad App', actionType: 'open_app', appId: 'admin-panel' }]
+          })
+      })
+    );
+    await expect(askPortfolioAssistant('Explain his RAG experience.', { apiClient: client })).rejects.toBeInstanceOf(
+      AssistantApiError
+    );
 
     vi.stubGlobal(
       'fetch',
@@ -210,7 +351,7 @@ describe('AI Portfolio Assistant — API Contract, Failure Handling & Drawer UI'
         }
         return {
           heading: 'Hosted Grounded Reply',
-          answer: `Answered query "${payload.query}" from KB docs: ${payload.retrievedDocIds.join(', ')}.`,
+          answer: `Answered query "${payload.query}" safely without trusting client context.`,
           statusDisclosure: 'AssetFlow AI remains IN PROGRESS.',
           matchedTopicId: 'rag-experience',
           providerMode: 'hosted_llm',

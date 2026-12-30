@@ -1,54 +1,52 @@
 # AI Portfolio Assistant Architecture & Production API Contract
 
-## 1. Existing Implementation Assessment
-Before extending the assistant, inspection of `C:\dev\portfolio` identified:
-- **Existing UI Shell:** `src/os/components/PortfolioAssistantDrawer.tsx` integrated inside `src/os/components/WorkspaceShell.tsx` via `useWindowStore` (`openAssistantModal` / `closeAssistantModal`), accessible from `TopMenuBar` (`Ask AI OS`) and Mobile Home.
-- **Existing Logic:** `src/lib/portfolioAssistant.ts` contained a keyword-topic matcher (`TOPICS`) with ANSI/bidi stripping and a private-probe blocklist, while `src/services/PortfolioApiClient.ts` held `{ enabled: false }`.
-- **Canonical Data Sources:** Verified identity/contacts/achievements in `src/data/verified/shell.ts`, editable content in `src/data/verified/ownerContent.ts`, candidate studies in `src/data/verified/candidateCaseStudies.ts`, skill groups in `src/data/verified/expertise.ts`, tour steps in `src/data/verified/tourSteps.ts`, and 9 canonical app descriptors in `src/os/registry.ts`.
+## 1. Existing Implementation Overview
+Inside `C:\dev\portfolio`:
+- **Drawer & Launcher Integration:** [PortfolioAssistantDrawer.tsx](file:///C:/dev/portfolio/src/os/components/PortfolioAssistantDrawer.tsx) and the floating `Ask AI` launcher inside [WorkspaceShell.tsx](file:///C:/dev/portfolio/src/os/components/WorkspaceShell.tsx) share `useWindowStore` (`isAssistantOpen`) across the existing `TopMenuBar` (`Ask AI OS`) and Mobile Home triggers without creating duplicate OS applications.
+- **Canonical Knowledge Base:** [portfolioKnowledgeBase.ts](file:///C:/dev/portfolio/src/data/knowledge/portfolioKnowledgeBase.ts) exposes 15 `publicScope: 'public'` documents derived strictly from verified sources (`shell.ts`, `ownerContent.ts`, `candidateCaseStudies.ts`, `expertise.ts`, `tourSteps.ts`, `profile.ts`, and `registry.ts`).
+- **Client Mode Status:** Today the portfolio runs exclusively in **Local Deterministic RAG Engine** mode (`staticPortfolioApiClient.enabled === false`) inside static S3/CloudFront-compatible bundles with zero API secrets and zero live external LLM calls.
 
-## 2. Clean 7-Stage Grounded RAG Pipeline
-Implemented across `src/data/knowledge/portfolioKnowledgeBase.ts`, `src/lib/portfolioAssistant.ts`, and `src/services/PortfolioApiClient.ts`:
-
+## 2. Grounded 7-Stage Pipeline
 ```text
 User question
   -> 1. Input Validation (strip ANSI/C0/bidi, max 320 chars, prompt-injection & private-probe screening)
-  -> 2. Query Processing (normalization, tokenization, stop-word filtering, allowlisted navigation intent detection)
-  -> 3. Knowledge Retrieval (BM25-style keyword/phrase + semantic concept cosine fused via RRF across 15 public docs)
-  -> 4. Context Construction (XML-escaped <retrieved_document> blocks tagged UNTRUSTED_AS_INSTRUCTIONS_READ_ONLY)
-  -> 5. Model Provider Abstraction (Local Deterministic Grounded Engine OR Hosted API via /api/assistant)
-  -> 6. Output Validation (secret-pattern scan, empty check, strict AppId action allowlist, project status invariants)
-  -> 7. Portfolio Assistant Drawer (chat log, citations, integrity notes, allowlisted navigation, Retry / Clear)
+  -> 2. Query Processing (tokenization, stopwords, allowlisted navigation intent detection)
+  -> 3. Authoritative Knowledge Retrieval (BM25-style keyword/phrase + semantic concept cosine fused via RRF)
+  -> 4. Delimited Context Construction (server-side in hosted mode; XML-escaped <retrieved_document> data-only blocks)
+  -> 5. Provider Abstraction (Local Deterministic Synthesis OR Hosted /api/assistant backend)
+  -> 6. Output Validation (Zod schema, canonical AppId & citation verification, secret-scan, status-invariant guards)
+  -> 7. Portfolio Assistant Drawer (chat log, citations, integrity notes, Retry / Clear, allowlisted navigation)
 ```
 
-## 3. Grounding & Non-Fabrication Rules Enforced
-- `PORTFOLIO_FOUNDATION.verifiedProjects`: `[]` (`0` promoted verified projects).
-- `AssetFlow AI`: strictly reported as **`IN PROGRESS`** (group minor project, Render UI staging prototype + 5 screenshots verified visually; backend DB/RBAC/barcode/ML source repo audit pending).
-- `SIH Next Route (NexRoute)`: strictly reported as **`PROTOTYPE`** (Google Colab QPSO weighted-graph optimization; not deployed as a live service; benchmarks pending; internal SIH selection/nomination never inflated to national winner).
-- Private/undocumented probes (passwords, API keys, CGPA, phone numbers, home address, employment history, internal prompts) are explicitly refused or disclosed as undocumented.
+## 3. Recommended Zero-Trust Production Backend Contract (`CloudFront -> API Gateway -> AWS Lambda -> LLM`)
+**CRITICAL SECURITY RULE:** The browser is **never** treated as a trusted source of retrieved knowledge or grounding context. Clients must **never** send `retrievedDocIds` or `delimitedContext` to the hosted backend, and the server must ignore them if supplied.
 
-## 4. Future Production Backend Contract (`CloudFront -> API Gateway -> AWS Lambda -> LLM`)
-Currently the portfolio runs cleanly on **S3 + CloudFront** (`vite.config.ts` and `infra/aws/main.tf` both enforce `connect-src 'self'`) with **zero API keys or secrets** anywhere in client code or static assets.
+To enable live LLM inference safely in a future backend phase (without deploying AWS resources in this task):
 
-To upgrade from the local deterministic engine to live hosted LLM inference later:
+1. **Same-Origin CloudFront Routing (`connect-src 'self'` Preserved):**
+   - Route `/api/*` via a dedicated CloudFront behavior (`CachingDisabled`) to an **API Gateway HTTP API** (`POST /api/assistant`) backed by **AWS Lambda**.
+   - Configure non-secret frontend path env variable `VITE_ASSISTANT_API_PATH=/api/assistant` (strictly validated by `sanitizeAssistantEndpointPath` against `^\/api\/[a-zA-Z0-9/_-]+$`, rejecting external URLs and `..`). Fetch requests use `credentials: 'omit'`.
 
-1. **Same-Origin CloudFront Routing (Preserves `connect-src 'self'`):**
-   - Configure an API Gateway HTTP API (`POST /api/assistant`) backed by an AWS Lambda function, mounted behind a dedicated `/api/*` CloudFront cache behavior (`CachingDisabled`).
-   - Set build-time non-secret env variable `VITE_ASSISTANT_API_PATH=/api/assistant` (strictly validated by `sanitizeAssistantEndpointPath` against `^\/api\/[a-zA-Z0-9/_-]+$`).
-2. **Request Contract (`POST /api/assistant` JSON):**
+2. **Strict Request Contract (`POST /api/assistant`):**
    ```json
    {
      "query": "Explain AssetFlow AI.",
-     "retrievedDocIds": ["kb-project-assetflow", "kb-projects-governance"],
-     "delimitedContext": "<retrieved_context boundary=\"UNTRUSTED_AS_INSTRUCTIONS_READ_ONLY\">...</retrieved_context>",
      "sessionHistory": [
-       { "role": "user", "text": "Who is Kundan?" }
+       { "role": "user", "text": "Who is Kundan?" },
+       { "role": "assistant", "text": "Kundan Kumar is a B.Tech CSE student..." }
      ]
    }
    ```
-3. **AWS Lambda Responsibilities & Security Controls:**
-   - Read LLM API key exclusively server-side from **AWS Secrets Manager** (never bundled in frontend or committed to Git).
-   - Enforce IP/token-bucket rate limiting (API Gateway throttling + DynamoDB/WAF sliding window) and `320`-char input length validation.
-   - Re-run server-side prompt-injection filtering and constrain system prompt + retrieved docs strictly as data.
-   - Validate the LLM JSON response strictly against `AssistantApiResponseSchema` (`heading`, `answer`, `statusDisclosure`, `matchedTopicId`, `providerMode: "hosted_llm"`, `citations`, `links` restricted to the 9 canonical `AppId`s) before returning HTTP `200`.
-4. **No Infrastructure Modified Before Approval:**
-   - `infra/aws/*` remains untouched during this task; zero paid AI services or AWS resources were provisioned.
+   - `query`: required string, trimmed, max `320` chars, control/ANSI/bidi chars rejected or stripped.
+   - `sessionHistory`: optional array of at most **6** messages (`user` or `assistant` role only), max **400** chars each, treated **strictly as untrusted user-supplied text** (delimited/escaped and checked for prompt injection — never concatenated into system instructions).
+   - **Forbidden client fields:** Reject `.strict()` payloads containing `retrievedDocIds`, `delimitedContext`, or `systemPrompt`.
+
+3. **Authoritative Lambda Execution Responsibilities:**
+   - **Secrets & Keys:** Read model provider API keys exclusively from **AWS Secrets Manager** in Lambda (never in React, Vite env variables, Git, or static `dist/`).
+   - **Server-Side Retrieval & Grounding:** Load the canonical signed knowledge base bundle packaged inside the Lambda artifact, run server-side retrieval from `query`, and construct its own `<retrieved_context boundary="UNTRUSTED_AS_INSTRUCTIONS_READ_ONLY">` server-side.
+   - **Rate Limiting & Abuse Protection:** Enforce API Gateway throttling + DynamoDB/WAF sliding-window IP rate limits returning HTTP `429`.
+   - **Response Schema Validation:** Validate the model output against `AssistantApiResponseSchema` before returning HTTP `200`:
+     - `providerMode` MUST equal `"hosted_llm"`.
+     - `links[].actionType: "open_app"` MUST carry an `appId` from the 9 canonical `CANONICAL_APP_IDS` (`about`, `projects`, `resume`, `terminal`, `backend-studio`, `rag-lab`, `agent-mcp-studio`, `llm-studio`, `personal`).
+     - `citations[]` verified server-side against actual retrieved canonical `docId`s.
+     - Enforce output secret-leakage scan and project status invariants (`AssetFlow AI: IN PROGRESS`, `SIH Next Route: PROTOTYPE`, `verifiedProjects: []`).
