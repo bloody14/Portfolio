@@ -20,6 +20,6 @@
     "noEmit": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["src", "scripts", "tests", "vite.config.ts", "vitest.config.ts"],
+  "include": ["src", "backend", "scripts", "tests", "vite.config.ts", "vitest.config.ts"],
   "exclude": ["node_modules", "dist", "dist-ssr", "src/data/drafts"]
 }

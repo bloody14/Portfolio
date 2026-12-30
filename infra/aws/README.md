@@ -1,6 +1,8 @@
 # AWS Static Hosting Blueprint (`S3 + CloudFront OAC + GitHub OIDC`)
 
-This directory provisions the **zero-backend V1 static hosting** infrastructure for **Personal Developer OS** on AWS using the default CloudFront HTTPS domain (`https://<id>.cloudfront.net`) with zero custom domain or Route 53 cost.
+This directory provisions the **S3 + CloudFront OAC** static hosting and **Phase 1 zero-spend Assistant Backend (`assistant-backend.tf`)** blueprint for **Personal Developer OS** on AWS using the default CloudFront HTTPS domain (`https://<id>.cloudfront.net`) with zero custom domain or Route 53 cost.
+
+> See [AWS_BEDROCK_COST_AND_SECURITY.md](../../docs/AWS_BEDROCK_COST_AND_SECURITY.md) before running `terraform apply`. By default, `bedrock_live_inference_enabled = false` and `enable_assistant_secrets_manager = false` (zero Bedrock or Secrets Manager charges).
 
 ## Security Controls Enforced
 - **Private S3 Origin:** All 4 `BlockPublicAccess` flags enabled, `BucketOwnerEnforced`, `AES-256` SSE-S3 encryption (`$0`), S3 Versioning enabled, and bucket policy permitting **only** `s3:GetObject` from CloudFront `AWS:SourceArn` via SigV4 Origin Access Control (OAC). No `s3:ListBucket` public permission.

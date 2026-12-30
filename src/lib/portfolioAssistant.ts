@@ -866,8 +866,10 @@ export function validateAndSanitizeAssistantReply(reply: AssistantReply): Assist
 
   if (
     /\b(?:nexroute|next\s*route|sih)\b/i.test(combinedText) &&
-    /\b(?:national(?:-level)?\s+(?:final(?:ist|s)?|winner)|won\s+sih(?:\s+national)?)\b/i.test(headingAndAnswer) &&
-    !/\bnot\b[^.]{0,40}\b(?:national|finalist|winner)|never\s+claimed/i.test(headingAndAnswer)
+    /\b(?:national(?:-level)?\s+(?:final(?:ist|s)?|winner)|won\s+sih(?:\s+national)?|deployed\s+(?:in\s+production|live\s+as\s+a\s+service)|verified\s+project)\b/i.test(
+      headingAndAnswer
+    ) &&
+    !/\bnot\b[^.]{0,40}\b(?:national|finalist|winner|deployed|verified)|never\s+claimed/i.test(headingAndAnswer)
   ) {
     safeDisclosure =
       'Corrected Status Guard: SIH Next Route (NexRoute) is an internal round selection/nomination & Colab PROTOTYPE only.';

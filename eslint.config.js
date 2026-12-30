@@ -136,8 +136,37 @@ export default tseslint.config(
         {
           patterns: [
             {
+              group: ['@aws-sdk/*', '../backend*', '../../backend*', '**/backend/**'],
+              message: 'OS shell modules must never import AWS SDKs or server-side backend modules.'
+            },
+            {
               group: ['**/apps/*', '**/apps/**', '../apps/*', '../apps/**'],
               message: 'OS shell modules must never import app domain modules directly; use src/os/registry.ts.'
+            },
+            {
+              group: ['**/data/drafts*', '**/data/drafts/**'],
+              message: 'Draft portfolio files must never be imported into application code.'
+            },
+            {
+              group: ['framer-motion', '@mdx-js/*', 'rehype-raw'],
+              message: 'Use motion/react (LazyMotion) and safe React rendering without raw HTML MDX.'
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    files: ['src/**/*.ts', 'src/**/*.tsx'],
+    ignores: ['src/os/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@aws-sdk/*', '../backend*', '../../backend*', '**/backend/**'],
+              message: 'Browser code must never import AWS SDKs or server-side backend modules.'
             },
             {
               group: ['**/data/drafts*', '**/data/drafts/**'],

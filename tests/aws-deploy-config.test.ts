@@ -71,6 +71,8 @@ describe('Phase 5 & 6 — AWS CloudFront Route Rewriter & GitHub Actions Securit
   it('enforces S3 OAC isolation, security headers, and required OIDC IAM permissions in Terraform', () => {
     const mainTf = fs.readFileSync(path.resolve('infra/aws/main.tf'), 'utf8');
     const iamTf = fs.readFileSync(path.resolve('infra/aws/iam-oidc.tf'), 'utf8');
+    const backendTf = fs.readFileSync(path.resolve('infra/aws/assistant-backend.tf'), 'utf8');
+    const varsTf = fs.readFileSync(path.resolve('infra/aws/variables.tf'), 'utf8');
 
     expect(mainTf).toContain('block_public_acls       = true');
     expect(mainTf).toContain('block_public_policy     = true');
@@ -80,9 +82,20 @@ describe('Phase 5 & 6 — AWS CloudFront Route Rewriter & GitHub Actions Securit
     expect(mainTf).toContain('AWS:SourceArn');
     expect(mainTf).toMatch(/viewer_protocol_policy\s*=\s*"redirect-to-https"/);
     expect(mainTf).toMatch(/response_code\s*=\s*404/);
+    expect(mainTf).toContain('path_pattern               = "/api/*"');
+    expect(mainTf).toContain('4135ea2d-6df8-44a3-9df3-4b5a84be39ad');
 
     expect(iamTf).toContain('cloudfront:CreateInvalidation');
     expect(iamTf).toContain('cloudfront:GetInvalidation');
     expect(iamTf).toContain('cloudfront:GetDistribution');
+
+    // Phase 1 zero-spend Terraform gates
+    expect(varsTf).toMatch(/variable "bedrock_live_inference_enabled"[\s\S]*default\s*=\s*false/);
+    expect(varsTf).toMatch(/variable "enable_assistant_secrets_manager"[\s\S]*default\s*=\s*false/);
+    expect(backendTf).toContain('BEDROCK_LIVE_INFERENCE_ENABLED = var.bedrock_live_inference_enabled ? "true" : "false"');
+    expect(backendTf).toContain('count = var.enable_assistant_backend && var.bedrock_live_inference_enabled ? 1 : 0');
+    expect(backendTf).toContain('bedrock:InvokeModel');
+    expect(backendTf).toContain('POST /api/assistant');
+    expect(backendTf).toContain('retention_in_days = var.log_retention_days');
   });
 });

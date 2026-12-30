@@ -154,9 +154,14 @@ resource "aws_cloudfront_response_headers_policy" "security" {
 }
 
 locals {
-  s3_origin_id = "s3-private-rest-origin"
+  s3_origin_id  = "s3-private-rest-origin"
+  api_origin_id = "api-gateway-assistant-origin"
   # AWS Managed CachingOptimized policy
   managed_caching_optimized_id = "658327ea-f89d-4fab-a63d-7e88639e58f6"
+  # AWS Managed CachingDisabled policy (required for /api/*)
+  managed_caching_disabled_id = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
+  # AWS Managed AllViewerExceptHostHeader origin request policy for API Gateway
+  managed_all_viewer_except_host_id = "b689b0a8-53d0-40ab-baf2-68738e29669b"
 }
 
 resource "aws_cloudfront_distribution" "portfolio" {
@@ -171,6 +176,37 @@ resource "aws_cloudfront_distribution" "portfolio" {
     domain_name              = aws_s3_bucket.portfolio.bucket_regional_domain_name
     origin_id                = local.s3_origin_id
     origin_access_control_id = aws_cloudfront_origin_access_control.s3_oac.id
+  }
+
+  dynamic "origin" {
+    for_each = var.enable_assistant_backend ? [1] : []
+    content {
+      domain_name = replace(aws_apigatewayv2_api.assistant[0].api_endpoint, "https://", "")
+      origin_id   = local.api_origin_id
+
+      custom_origin_config {
+        http_port              = 80
+        https_port             = 443
+        origin_protocol_policy = "https-only"
+        origin_ssl_protocols   = ["TLSv1.2"]
+      }
+    }
+  }
+
+  # Same-origin API Gateway backend (/api/*) with caching strictly disabled
+  dynamic "ordered_cache_behavior" {
+    for_each = var.enable_assistant_backend ? [1] : []
+    content {
+      path_pattern               = "/api/*"
+      allowed_methods            = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"]
+      cached_methods             = ["GET", "HEAD"]
+      target_origin_id           = local.api_origin_id
+      viewer_protocol_policy     = "redirect-to-https"
+      compress                   = true
+      cache_policy_id            = local.managed_caching_disabled_id
+      origin_request_policy_id   = local.managed_all_viewer_except_host_id
+      response_headers_policy_id = aws_cloudfront_response_headers_policy.security.id
+    }
   }
 
   # Hashed immutable JS/CSS bundles under /assets/*
