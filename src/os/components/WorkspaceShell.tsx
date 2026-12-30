@@ -21,7 +21,7 @@ import { OnboardingTourOverlay, type OnboardingPhase } from './OnboardingTourOve
 import { PortfolioAssistantDrawer } from './PortfolioAssistantDrawer.tsx';
 import { AppGlyphIcon, AssistantBotIcon, ContactMailIcon } from '../../components/icons/OsIcons.tsx';
 import { OwnerPortraitFrame } from '../../components/ui/OwnerPortraitFrame.tsx';
-import { normalizePathname, resolveAppFromRoute } from '../../lib/urlSafety.ts';
+import { normalizePathname, resolveAppFromRoute, withAppBasePath } from '../../lib/urlSafety.ts';
 import { OWNER_IDENTITY, PORTFOLIO_FOUNDATION } from '../../data/verified/shell.ts';
 import { OWNER_PROFILE_CONFIG } from '../../data/verified/profile.ts';
 import type { TourStepDescriptor } from '../../data/verified/tourSteps.ts';
@@ -113,11 +113,12 @@ export function WorkspaceShell({
       return;
     }
     try {
-      if (window.location.pathname !== routePath) {
+      const targetUrl = withAppBasePath(routePath);
+      if (window.location.pathname !== targetUrl) {
         if (replace) {
-          window.history.replaceState(null, '', routePath);
+          window.history.replaceState(null, '', targetUrl);
         } else {
-          window.history.pushState(null, '', routePath);
+          window.history.pushState(null, '', targetUrl);
         }
       }
     } catch {

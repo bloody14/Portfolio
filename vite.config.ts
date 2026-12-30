@@ -1,6 +1,22 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { normalizeBasePath } from './src/lib/urlSafety.ts';
+
+const PORTFOLIO_BASE_PATH = normalizeBasePath(process.env['PORTFOLIO_BASE_PATH']);
+
+function rewritePublicFontsCssPlugin(basePath: string): Plugin {
+  return {
+    name: 'rewrite-public-fonts-base',
+    enforce: 'pre',
+    transform(code, id) {
+      if (basePath !== '/' && id.replaceAll('\\', '/').endsWith('/src/styles/fonts.css')) {
+        return code.replaceAll('url("/fonts/', `url("${basePath}fonts/`);
+      }
+      return null;
+    }
+  };
+}
 
 const PREVIEW_CSP = [
   "default-src 'none'",
@@ -31,7 +47,8 @@ const LAZY_APP_PREFIXES = [
 ];
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  base: PORTFOLIO_BASE_PATH,
+  plugins: [rewritePublicFontsCssPlugin(PORTFOLIO_BASE_PATH), react(), tailwindcss()],
   preview: {
     headers: {
       'Content-Security-Policy': PREVIEW_CSP,

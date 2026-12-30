@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parse, type DefaultTreeAdapterTypes } from 'parse5';
-import { sanitizeSpotifyEmbedUrl } from '../src/lib/urlSafety.ts';
+import { normalizeBasePath, sanitizeSpotifyEmbedUrl } from '../src/lib/urlSafety.ts';
 
 type Node = DefaultTreeAdapterTypes.Node;
 type Element = DefaultTreeAdapterTypes.Element;
@@ -27,7 +27,7 @@ function getAttr(el: Element, name: string): string | undefined {
   return el.attrs.find((attr) => attr.name.toLowerCase() === name.toLowerCase())?.value;
 }
 
-function visit(node: Node, filePath: string, errors: string[]): void {
+function visit(node: Node, filePath: string, errors: string[], allowedAssetPrefix: string): void {
   if ('tagName' in node) {
     const tag = node.tagName.toLowerCase();
     for (const attr of node.attrs) {
@@ -82,8 +82,8 @@ function visit(node: Node, filePath: string, errors: string[]): void {
       );
       if (src === undefined || src.trim() === '' || hasInlineCode) {
         errors.push(`${filePath}: forbidden inline <script> detected`);
-      } else if (!src.startsWith('/assets/') || !src.endsWith('.js')) {
-        errors.push(`${filePath}: external script "${src}" must live under /assets/*.js`);
+      } else if (!src.startsWith(allowedAssetPrefix) || !src.endsWith('.js')) {
+        errors.push(`${filePath}: external script "${src}" must live under ${allowedAssetPrefix}*.js`);
       }
       if (integrity === undefined || !SRI_RE.test(integrity)) {
         errors.push(`${filePath}: <script src="${src ?? ''}"> missing valid sha384 integrity hash`);
@@ -95,8 +95,8 @@ function visit(node: Node, filePath: string, errors: string[]): void {
       if (rel === 'stylesheet' || rel === 'modulepreload') {
         const href = getAttr(node, 'href') ?? '';
         const integrity = getAttr(node, 'integrity');
-        if (!href.startsWith('/assets/')) {
-          errors.push(`${filePath}: <link rel="${rel}"> href "${href}" must resolve under /assets/`);
+        if (!href.startsWith(allowedAssetPrefix)) {
+          errors.push(`${filePath}: <link rel="${rel}"> href "${href}" must resolve under ${allowedAssetPrefix}`);
         }
         if (integrity === undefined || !SRI_RE.test(integrity)) {
           errors.push(`${filePath}: <link rel="${rel}" href="${href}"> missing valid sha384 integrity hash`);
@@ -107,15 +107,21 @@ function visit(node: Node, filePath: string, errors: string[]): void {
 
   if ('childNodes' in node) {
     for (const child of node.childNodes) {
-      visit(child, filePath, errors);
+      visit(child, filePath, errors, allowedAssetPrefix);
     }
   }
 }
 
-export function validateHtmlCspDocument(html: string, fileLabel = '<inline>'): string[] {
+export function validateHtmlCspDocument(
+  html: string,
+  fileLabel = '<inline>',
+  allowedAssetPrefix?: string
+): string[] {
+  const base = normalizeBasePath(process.env['PORTFOLIO_BASE_PATH']);
+  const prefix = allowedAssetPrefix ?? `${base}assets/`;
   const doc = parse(html);
   const errors: string[] = [];
-  visit(doc, fileLabel, errors);
+  visit(doc, fileLabel, errors, prefix);
   return errors;
 }
 

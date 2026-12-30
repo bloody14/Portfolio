@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { DottedPortraitPlaceholder } from '../icons/OsIcons.tsx';
+import { resolveAppAssetUrl } from '../../lib/urlSafety.ts';
 
 export interface OwnerPortraitFrameProps {
   readonly src: string | null;
@@ -26,7 +27,7 @@ export function OwnerPortraitFrame({
 
   return (
     <img
-      src={src}
+      src={resolveAppAssetUrl(src)}
       alt={alt}
       width={width}
       height={height}

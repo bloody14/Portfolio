@@ -8,6 +8,7 @@ import { PORTFOLIO_FOUNDATION } from '../../data/verified/shell.ts';
 import type { AppId, VerifiedProjectRecord } from '../../data/verified/types.ts';
 import { ExternalLink } from '../../components/ui/ExternalLink.tsx';
 import { DesktopFolderIcon } from '../../components/icons/OsIcons.tsx';
+import { resolveAppAssetUrl } from '../../lib/urlSafety.ts';
 
 export interface ProjectsAppProps {
   readonly projects?: readonly VerifiedProjectRecord[];
@@ -400,7 +401,7 @@ export function ProjectsApp({
                             className="overflow-hidden rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)]"
                           >
                             <img
-                              src={imgSrc}
+                              src={resolveAppAssetUrl(imgSrc)}
                               alt={`${activeStudy.projectName} interface screenshot ${idx + 1} — ${caption}`}
                               width={1200}
                               height={630}

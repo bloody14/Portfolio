@@ -4,11 +4,12 @@ import {
   OWNER_IDENTITY
 } from '../../data/verified/shell.ts';
 import { ExternalLink } from '../../components/ui/ExternalLink.tsx';
-import { sanitizeLocalPdfPath } from '../../lib/urlSafety.ts';
+import { resolveAppAssetUrl, sanitizeLocalPdfPath } from '../../lib/urlSafety.ts';
 
 export function ResumeApp() {
-  const safeResumePdfHref =
+  const validatedPdfPath =
     OWNER_CONTACTS.resumePdfUrl !== null ? sanitizeLocalPdfPath(OWNER_CONTACTS.resumePdfUrl) : null;
+  const safeResumePdfHref = validatedPdfPath !== null ? resolveAppAssetUrl(validatedPdfPath) : null;
   return (
     <div className="os-scrollbar space-y-4 overflow-y-auto p-4 sm:p-5">
       <section className="rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-beige)] p-4 shadow-[1px_1px_0px_#2B2723]">

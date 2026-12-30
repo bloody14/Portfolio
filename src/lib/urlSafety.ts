@@ -25,8 +25,68 @@ export const ROUTE_TO_APP_MAP: ReadonlyMap<string, AppId> = new Map<string, AppI
   ['/404', 'about']
 ]);
 
-export function normalizePathname(rawPathname: string): string {
-  const cleaned = rawPathname.trim().split('?')[0]?.split('#')[0] ?? '/';
+export function normalizeBasePath(rawBase?: string | null): string {
+  if (rawBase === undefined || rawBase === null) {
+    return '/';
+  }
+  const trimmed = rawBase.trim().split('?')[0]?.split('#')[0] ?? '/';
+  if (trimmed === '' || trimmed === '/') {
+    return '/';
+  }
+  const stripped = trimmed.replace(/^\/+|\/+$/g, '');
+  if (stripped === '' || stripped.includes('..') || hasControlChars(stripped)) {
+    return '/';
+  }
+  return `/${stripped}/`;
+}
+
+export function getAppBasePath(): string {
+  const envBase =
+    typeof import.meta !== 'undefined' && typeof import.meta.env !== 'undefined'
+      ? (import.meta.env['BASE_URL'] as string | undefined)
+      : undefined;
+  return normalizeBasePath(envBase);
+}
+
+export function stripAppBasePath(rawPathname: string, basePath: string = getAppBasePath()): string {
+  const base = normalizeBasePath(basePath);
+  const pathPart = rawPathname.trim().split('?')[0]?.split('#')[0] ?? '/';
+  if (base === '/') {
+    return pathPart === '' ? '/' : pathPart;
+  }
+  const baseWithoutTrailing = base.slice(0, -1); // e.g. '/Portfolio'
+  if (pathPart === baseWithoutTrailing || pathPart === base) {
+    return '/';
+  }
+  if (pathPart.startsWith(base)) {
+    const rest = pathPart.slice(baseWithoutTrailing.length);
+    return rest === '' ? '/' : rest;
+  }
+  return pathPart === '' ? '/' : pathPart;
+}
+
+export function withAppBasePath(routePath: string, basePath: string = getAppBasePath()): string {
+  const base = normalizeBasePath(basePath);
+  const cleanRoute = routePath.startsWith('/') ? routePath : `/${routePath}`;
+  if (base === '/') {
+    return cleanRoute;
+  }
+  const baseWithoutTrailing = base.slice(0, -1);
+  if (cleanRoute === '/') {
+    return base;
+  }
+  return `${baseWithoutTrailing}${cleanRoute}`;
+}
+
+export function resolveAppAssetUrl(rootRelativePath: string, basePath: string = getAppBasePath()): string {
+  if (!rootRelativePath.startsWith('/') || rootRelativePath.startsWith('//')) {
+    return rootRelativePath;
+  }
+  return withAppBasePath(rootRelativePath, basePath);
+}
+
+export function normalizePathname(rawPathname: string, basePath: string = getAppBasePath()): string {
+  const cleaned = stripAppBasePath(rawPathname, basePath);
   if (cleaned === '' || cleaned === '/') {
     return '/';
   }
@@ -34,8 +94,8 @@ export function normalizePathname(rawPathname: string): string {
   return withoutTrailing === '/404.html' ? '/404' : withoutTrailing;
 }
 
-export function resolveAppFromRoute(rawPathname: string): AppId {
-  const path = normalizePathname(rawPathname);
+export function resolveAppFromRoute(rawPathname: string, basePath: string = getAppBasePath()): AppId {
+  const path = normalizePathname(rawPathname, basePath);
   const direct = ROUTE_TO_APP_MAP.get(path);
   if (direct !== undefined) {
     return direct;

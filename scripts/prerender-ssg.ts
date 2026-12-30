@@ -2,6 +2,9 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { normalizeBasePath, resolveAppAssetUrl, withAppBasePath } from '../src/lib/urlSafety.ts';
+
+const BASE_PATH = normalizeBasePath(process.env['PORTFOLIO_BASE_PATH']);
 
 interface ManifestChunk {
   readonly file: string;
@@ -138,10 +141,11 @@ async function main(): Promise<void> {
 
   const jsFile = entryChunk.file;
   const jsSri = computeSri(await fs.readFile(path.join(distDir, jsFile)));
-  const cssTags: string[] = [];
+    const cssTags: string[] = [];
   for (const cssFile of entryChunk.css ?? []) {
     const cssSri = computeSri(await fs.readFile(path.join(distDir, cssFile)));
-    cssTags.push(`<link rel="stylesheet" href="/${cssFile}" integrity="${cssSri}" crossorigin="anonymous" />`);
+    const cssHref = resolveAppAssetUrl(`/${cssFile}`, BASE_PATH);
+    cssTags.push(`<link rel="stylesheet" href="${escapeHtmlAttr(cssHref)}" integrity="${cssSri}" crossorigin="anonymous" />`);
   }
 
   const rawTemplate = await fs.readFile(path.join(distDir, 'index.html'), 'utf8');
@@ -157,7 +161,8 @@ async function main(): Promise<void> {
       }
       seenFiles.add(chunk.file);
       const sri = computeSri(await fs.readFile(path.join(distDir, chunk.file)));
-      outTags.push(`<link rel="modulepreload" href="/${escapeHtmlAttr(chunk.file)}" integrity="${sri}" crossorigin="anonymous" />`);
+      const chunkHref = resolveAppAssetUrl(`/${chunk.file}`, BASE_PATH);
+      outTags.push(`<link rel="modulepreload" href="${escapeHtmlAttr(chunkHref)}" integrity="${sri}" crossorigin="anonymous" />`);
     }
   };
 
@@ -168,15 +173,22 @@ async function main(): Promise<void> {
     await preloadChunks(entryChunk.imports ?? [], seenPreloadFiles, extraPreloads);
     await preloadChunks(item.lazySuffixes ?? [], seenPreloadFiles, extraPreloads);
 
+    const canonicalHref =
+      item.route === '/404'
+        ? resolveAppAssetUrl('/404.html', BASE_PATH)
+        : withAppBasePath(item.route, BASE_PATH);
+    const fontHref = resolveAppAssetUrl('/fonts/plus-jakarta-sans-latin-wght-normal.woff2', BASE_PATH);
+    const entryHref = resolveAppAssetUrl(`/${jsFile}`, BASE_PATH);
+
     const headInject = [
       `<title>${escapeHtmlText(item.title)}</title>`,
       `<meta name="description" content="${escapeHtmlAttr(item.description)}" />`,
-      `<link rel="canonical" href="${escapeHtmlAttr(item.route === '/404' ? '/404.html' : item.route)}" />`,
-      `<link rel="preload" as="font" type="font/woff2" href="/fonts/plus-jakarta-sans-latin-wght-normal.woff2" crossorigin="anonymous" />`,
+      `<link rel="canonical" href="${escapeHtmlAttr(canonicalHref)}" />`,
+      `<link rel="preload" as="font" type="font/woff2" href="${escapeHtmlAttr(fontHref)}" crossorigin="anonymous" />`,
       ...cssTags,
-      `<link rel="modulepreload" href="/${escapeHtmlAttr(jsFile)}" integrity="${escapeHtmlAttr(jsSri)}" crossorigin="anonymous" />`,
+      `<link rel="modulepreload" href="${escapeHtmlAttr(entryHref)}" integrity="${escapeHtmlAttr(jsSri)}" crossorigin="anonymous" />`,
       ...extraPreloads,
-      `<script type="module" src="/${escapeHtmlAttr(jsFile)}" integrity="${escapeHtmlAttr(jsSri)}" crossorigin="anonymous"></script>`
+      `<script type="module" src="${escapeHtmlAttr(entryHref)}" integrity="${escapeHtmlAttr(jsSri)}" crossorigin="anonymous"></script>`
     ].join('\n    ');
 
     const html = cleanTemplate
