@@ -237,7 +237,8 @@ resource "aws_cloudfront_distribution" "portfolio" {
     }
   }
 
-  # Private S3 returns 403 for missing keys without s3:ListBucket; map both 403 & 404 -> /404.html with HTTP 404
+  # Private S3 returns 403 for missing keys without s3:ListBucket; map 403 & 404 -> /404.html with HTTP 404.
+  # API Gateway (/api/*) attaches a $default catch-all Lambda route that returns JSON 400/405 (never 403/404) so API JSON errors are never rewritten into /404.html.
   custom_error_response {
     error_code            = 403
     response_page_path    = "/404.html"

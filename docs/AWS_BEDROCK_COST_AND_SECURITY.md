@@ -1,71 +1,54 @@
-# AWS Architecture, Bedrock Cost & Zero-Spend Risk Review
+# AWS Account Plan, Bedrock Cost & Zero-Spend Risk Review
 
-> **Status:** Phase 1 Zero-Spend Preparation Only.  
-> **Hard Policy:** ₹0 personal cash budget. Do NOT run `terraform apply`, do NOT invoke `bedrock-runtime`, and do NOT assume promotional credits cover any service without checking your actual AWS Billing console.
+> **Status:** Task 02.0 Zero-Spend Preparation Only.  
+> **Hard Policy:** ₹0 personal cash budget. Do NOT run `terraform apply`, do NOT upgrade the AWS account plan, do NOT invoke `bedrock-runtime`, and do NOT assume promotional credits cover any service without checking your AWS Billing console.
 
 ---
 
-## 1. Cost Classification by Resource
+## 1. Account Plan, Credits & Expiration Distinctions
+
+| Category | What It Is | Expiration / Lifecycle Behavior | What Must Never Be Assumed |
+|---|---|---|---|
+| **AWS Free Account Plan** | Newer AWS starter plan tier (`~24 days` remaining as of Dec 30, 2026) | **Closes automatically when expired** unless explicitly upgraded to a Paid plan | Do **NOT** assume S3, CloudFront, or portfolio URLs remain accessible or preserved after the Free plan expires |
+| **Free Plan Credits (`~$159.40`)** | Credit balance granted under starter/free plan evaluation | Bound by both **Free plan expiry** (~24 days) AND credit expiration (`July 22, 2027` shown on account) | Do **NOT** assume credits bypass Free-plan service restrictions or survive account closure after day 24 |
+| **Promotional Learning Credits** | AWS Educate / workshop / event credits applied to billing SKUs | Subject to specific **Applicable Services** lists and expiration dates | Do **NOT** assume promotional credits cover **Amazon Bedrock** third-party foundation models or AWS Marketplace fees |
+| **Paid Account Plan** | Standard pay-as-you-go AWS billing plan (requires explicit upgrade authorization) | Keeps resources live indefinitely across usage tiers; bills card on file for any uncovered SKUs | Upgrading removes automatic Free-plan closure, **creating real ₹0-breach risk** if spend occurs outside Always Free or uncovered Bedrock models |
+| **Always Free Usage Allowances** | Ongoing monthly quotas (CloudFront `1 TB/mo` + `10M` reqs + `2M` CF Functions; Lambda `1M` reqs + `400k GB-s`; CloudWatch Logs `5 GB`) | Apply while the AWS account remains open and active | **S3 `5 GB` and API Gateway HTTP API `1M reqs/mo` are NOT Always Free** — they are time-limited 12-month introductory allowances |
+| **Amazon Bedrock Inference Charges** | Pay-per-token on-demand compute (`input` + `output` tokens per request) | Billed immediately per `Converse` / `InvokeModel` call; **zero Always Free tier** | **Bedrock inference is NOT free.** Verify exact model SKU coverage in Billing -> Credits before enabling `BEDROCK_LIVE_INFERENCE_ENABLED=true` |
+
+---
+
+## 2. Cost Classification by Resource (`infra/aws/`)
 
 | Resource / Service | Pricing Model | Idle Monthly Cost | Active / Traffic Drivers |
 |---|---|---|---|
-| **S3 Origin (`aws_s3_bucket.portfolio`)** | Per GB-month stored (`~$0.023/GB` US East) + GET/PUT requests | **`~$0.00–$0.01/mo`** (`< 5 MB` static bundle) | Versioning objects after many deploys (configure lifecycle cleanup later if needed) |
-| **CloudFront (`aws_cloudfront_distribution.portfolio`)** | Egress + HTTP/HTTPS requests + CloudFront Functions | **`$0.00/mo`** (Always Free: `1 TB/mo` egress, `10M` requests, `2M` CF Function invocations) | Traffic exceeding Always Free (`~$0.085/GB` US/EU) or DDoS spike without rate guards |
-| **API Gateway HTTP API (`POST /api/assistant`)** | `$1.00 / million` requests (`us-east-1`, after 12-month new-account free tier) | **`$0.00/mo`** | High request volume; capped cleanly by API throttling (`rate=2 req/s, burst=5`) |
-| **AWS Lambda (`256 MB`, Node 22)** | Requests + GB-seconds compute | **`$0.00/mo`** (Always Free: `1M` reqs + `400,000 GB-sec/mo`) | Sustained high concurrency or long hanging timeouts (`timeout = 15s` bounds duration) |
-| **Amazon CloudWatch Logs (`14-day retention`)** | Ingestion (`~$0.50/GB`) + storage (`~$0.03/GB-mo`) | **`$0.00/mo`** (`5 GB/mo` Always Free ingestion/storage) | Verbose debug logging (handler logs zero raw prompt/body PII; retention capped at 14 days) |
-| **Amazon Bedrock (`Converse` / `InvokeModel` On-Demand)** | **Per input token + per output token** | **`$0.00/mo`** ONLY while `BEDROCK_LIVE_INFERENCE_ENABLED = "false"` | **Directly billed per call** — longer prompts, session history, retries, and verbose outputs increase token cost |
+| **S3 Origin (`aws_s3_bucket.portfolio`)** | Storage (`~$0.023/GB-mo` US East) + GET/PUT ops | **`~$0.00–$0.01/mo`** (`< 5 MB` assets) | Object versions accumulated over deploys |
+| **CloudFront (`aws_cloudfront_distribution.portfolio`)** | Egress + requests + CF Functions | **`$0.00/mo`** (within Always Free quotas) | Egress above `1 TB/mo` (`~$0.085/GB`) |
+| **API Gateway HTTP API (`enable_assistant_backend = false` by default)** | `$1.00 / million` requests (`us-east-1`, outside 12-mo trial) | **`$0.00/mo`** | High request bursts; mitigated by `rate=2 req/s, burst=5` |
+| **AWS Lambda (`256 MB`, Node 22)** | Requests + GB-seconds | **`$0.00/mo`** (within Always Free quotas) | Hanging upstream calls (`timeout = 15s` bounds duration) |
+| **CloudWatch Logs (`14-day retention`)** | Ingestion (`~$0.50/GB`) + storage (`~$0.03/GB-mo`) | **`$0.00/mo`** (`5 GB/mo` Always Free) | Excess debug logging; raw query PII is not logged |
+| **Amazon Bedrock On-Demand** | Per input + output token | **`$0.00/mo`** while `BEDROCK_LIVE_INFERENCE_ENABLED="false"` | Token length, retries, model choice (verify credit SKU eligibility first) |
 
 ---
 
-## 2. Recurring & High-Spend Services Intentionally Excluded
+## 3. Recurring & High-Spend Services Intentionally Excluded
 
-These services generate **fixed hourly/monthly charges even with zero visitors** and are banned or disabled by default in Phase 1:
-
-1. **AWS Secrets Manager (`$0.40 / secret / month` + `$0.05 / 10k API calls`):**
-   - Disabled (`enable_assistant_secrets_manager = false`).
-   - Amazon Bedrock authenticates via the Lambda **IAM Execution Role (SigV4)** cleanly at **$0.00/mo** without Secrets Manager.
-2. **Amazon Bedrock Provisioned Throughput:** Hourly commitment costing hundreds to thousands of dollars per month — **banned**.
-3. **Amazon Bedrock Knowledge Bases / OpenSearch Serverless:** Minimum OCU floor typically **`$175–$700+/mo`** — **banned**. Retrieval stays in zero-cost Lambda memory over our tiny 15-doc static KB.
-4. **NAT Gateway (`~$32+/mo` + data), VPC Endpoints, KMS Customer-Managed Keys (`$1/key/mo`), AWS WAF (`$5/ACL/mo` + rule fees), Route 53 Hosted Zone (`$0.50/mo`):** Omitted cleanly.
+These generate fixed charges even at zero traffic and stay excluded/disabled:
+1. **AWS Secrets Manager (`$0.40/secret/mo` + `$0.05/10k` calls):** Disabled (`enable_assistant_secrets_manager = false`). Bedrock uses Lambda IAM SigV4 at `$0/mo`.
+2. **Amazon Bedrock Provisioned Throughput:** Hourly commitment (`$1,000s/mo`) — **banned**.
+3. **Amazon Bedrock Knowledge Bases / OpenSearch Serverless:** `$175–$700+/mo` minimum OCU floor — **banned**.
+4. **NAT Gateway, VPC Endpoints, KMS CMK (`$1/key/mo`), AWS WAF (`$5/ACL/mo`), Route 53 (`$0.50/zone/mo`):** Omitted.
 
 ---
 
-## 3. Promotional Credits Reality Check (`~$160`, Exp. 22 January 2027)
+## 4. Why Billing Alarms Are NOT Hard Spending Caps
 
-Do **not** treat a promotional credit balance as guaranteed zero billing:
-
-1. **Account-Specific Service Eligibility:** Many AWS promotional credits exclude **AWS Marketplace subscriptions** and certain **third-party Bedrock foundation models** (e.g., Anthropic, Mistral, Cohere, Meta) or apply only to specific AWS-native services. Verify exact eligible SKUs in **AWS Billing and Cost Management -> Credits** before enabling ANY live inference.
-2. **Automatic Card Fallback:** The moment promotional credits are exhausted, excluded for a SKU, or expire on **22 January 2027**, charges immediately bill to the payment method on file.
-3. **Cross-Region vs Single-Region Transfers:** Keep S3, API Gateway, Lambda, and Bedrock in the **same AWS Region** (`us-east-1`) to avoid inter-region data transfer fees.
+- **CloudWatch Billing Alarms & AWS Budgets** evaluate spend metrics asynchronously **after** usage has already been billed (often hours delayed).
+- Only preventive architectural limits (`enable_assistant_backend = false` static default, `bedrock_live_inference_enabled = false`, API throttling `2 req/s`, `BEDROCK_MAX_TOKENS = 450`, and pre-Bedrock Lambda policy screening) stop unwanted token calls before they execute.
 
 ---
 
-## 4. How Amazon Bedrock Token Usage Is Billed
+## 5. Free-Plan Expiration & Resource Cleanup Runbook
 
-In on-demand mode, every `ConverseCommand` call bills separately for:
-- **Input tokens:** System instructions (`BEDROCK_SYSTEM_PROMPT`) + server `<retrieved_context>` (`top 3` docs) + `<untrusted_session_history>` (bounded to max `6` turns x `400` chars) + `<user_query>` (`<= 320` chars).
-- **Output tokens:** Model JSON response (`temperature = 0.1`, capped strictly by `BEDROCK_MAX_TOKENS = 450`).
-- **Retries consume extra tokens:** `bedrockProvider.ts` restricts retries to at most `1` on transient throttling/503 errors, never retries timeouts or auth errors, and short-circuits empty/prompt-injection/private-probe queries on Lambda **before** calling Bedrock (`$0` tokens spent on spam/attacks!).
-
----
-
-## 5. Why Billing Alarms Are NOT Hard Spending Caps
-
-- **CloudWatch Billing Alarms & AWS Budgets** evaluate billing metrics **asynchronously after consumption occurs** (delays of several hours are common).
-- **Even automated SNS -> Lambda shutoff scripts** react *after* charges have been recorded.
-- **Real preventive controls already built into this stack:**
-  1. `BEDROCK_LIVE_INFERENCE_ENABLED = "false"` default (IAM `bedrock:InvokeModel` policy is **not even attached** when `false`).
-  2. API Gateway HTTP API stage throttling (`api_throttling_rate_limit = 2 req/s`, `api_throttling_burst_limit = 5`).
-  3. Hard code bounds: `MAX_ASSISTANT_QUERY_CHARS = 320`, `MAX_SESSION_HISTORY_MESSAGES = 6`, `BEDROCK_MAX_TOKENS = 450`, `BEDROCK_TIMEOUT_MS = 8000`.
-
----
-
-## 6. Safe Disable & Resource Deletion Runbook
-
-- **Instant Inference Kill Switch (Phase 2+):**
-  Set Lambda environment variable `BEDROCK_LIVE_INFERENCE_ENABLED=false` (or run Terraform with `-var="bedrock_live_inference_enabled=false"`), which detaches `bedrock:InvokeModel` IAM permissions and routes valid requests cleanly to the local deterministic engine at `$0` Bedrock cost.
-- **Pause Public API Traffic Without Deleting Frontend:**
-  Set API Gateway route throttling to `0` or `-var="enable_assistant_backend=false"`.
-- **Full Cleanup:**
-  Empty the versioned S3 bucket (`aws s3 rm` + version deletion if versioning enabled) and run `terraform destroy` inside `infra/aws` to remove S3, CloudFront, API Gateway, Lambda, IAM roles, and CloudWatch log groups cleanly.
+- **Before ~24-day Free Plan Expiry:** Do not depend on Free-plan infrastructure for permanent recruiter URLs unless you explicitly choose to upgrade to a Paid plan and accept ongoing S3/API billing rules. Download any logs/outputs needed and run `terraform destroy` inside `infra/aws` (after emptying the S3 bucket) if closing resources cleanly.
+- **Instant Bedrock Kill Switch:** Keep `BEDROCK_LIVE_INFERENCE_ENABLED=false` (detaches `bedrock:InvokeModel` IAM permissions so requests route cleanly to local deterministic synthesis at `$0` token spend).

@@ -63,12 +63,19 @@ describe('Phase 5 & 6 — AWS CloudFront Route Rewriter & GitHub Actions Securit
     }
     expect(deployYaml).toContain('id-token: write');
     expect(deployYaml).toContain("github.ref == 'refs/heads/main'");
+    expect(deployYaml).toContain("vars.AWS_DEPLOY_ENABLED == 'true'");
+    expect(deployYaml).toContain('AWS_DEPLOY_ROLE_ARN');
+    expect(deployYaml).toContain('AWS_S3_BUCKET');
+    expect(deployYaml).toContain('AWS_CLOUDFRONT_DISTRIBUTION_ID');
+    expect(deployYaml).toContain('pnpm run build');
+    expect(deployYaml).not.toContain('build:lambda');
+    expect(deployYaml).not.toContain('assistant-lambda.zip');
     expect(deployYaml).toContain('max-age=31536000, immutable');
     expect(deployYaml).toContain('max-age=0, must-revalidate');
     expect(deployYaml).not.toMatch(/curl[^\n]*\|\s*head\b/);
   });
 
-  it('enforces S3 OAC isolation, security headers, and required OIDC IAM permissions in Terraform', () => {
+  it('enforces S3 OAC isolation, static-only default without Lambda zip, CloudFront /api/* safety, and IAM naming limits', () => {
     const mainTf = fs.readFileSync(path.resolve('infra/aws/main.tf'), 'utf8');
     const iamTf = fs.readFileSync(path.resolve('infra/aws/iam-oidc.tf'), 'utf8');
     const backendTf = fs.readFileSync(path.resolve('infra/aws/assistant-backend.tf'), 'utf8');
@@ -84,18 +91,28 @@ describe('Phase 5 & 6 — AWS CloudFront Route Rewriter & GitHub Actions Securit
     expect(mainTf).toMatch(/response_code\s*=\s*404/);
     expect(mainTf).toContain('path_pattern               = "/api/*"');
     expect(mainTf).toContain('4135ea2d-6df8-44a3-9df3-4b5a84be39ad');
+    expect(mainTf).toContain("connect-src 'self'");
+    expect(mainTf).toContain('for_each = var.enable_assistant_backend ? [1] : []');
 
     expect(iamTf).toContain('cloudfront:CreateInvalidation');
     expect(iamTf).toContain('cloudfront:GetInvalidation');
     expect(iamTf).toContain('cloudfront:GetDistribution');
 
-    // Phase 1 zero-spend Terraform gates
-    expect(varsTf).toMatch(/variable "bedrock_live_inference_enabled"[\s\S]*default\s*=\s*false/);
-    expect(varsTf).toMatch(/variable "enable_assistant_secrets_manager"[\s\S]*default\s*=\s*false/);
+    // Task 02.0 Zero-spend static-only default & validation gates
+    expect(varsTf).toMatch(/variable "enable_assistant_backend"[\s\S]*?default\s*=\s*false/);
+    expect(varsTf).toMatch(/variable "bedrock_live_inference_enabled"[\s\S]*?default\s*=\s*false/);
+    expect(varsTf).toMatch(/variable "enable_assistant_secrets_manager"[\s\S]*?default\s*=\s*false/);
+    expect(varsTf).toContain('length(var.bucket_name) <= 42');
+    expect(varsTf).toContain('length(trimspace(var.existing_github_oidc_provider_arn)) > 0');
+
+    // Static-only mode does not require Lambda ZIP on disk
+    expect(fs.existsSync(path.resolve('backend/dist/assistant-lambda.zip'))).toBe(false);
+    expect(backendTf).toContain('count = var.enable_assistant_backend ? 1 : 0');
     expect(backendTf).toContain('BEDROCK_LIVE_INFERENCE_ENABLED = var.bedrock_live_inference_enabled ? "true" : "false"');
     expect(backendTf).toContain('count = var.enable_assistant_backend && var.bedrock_live_inference_enabled ? 1 : 0');
     expect(backendTf).toContain('bedrock:InvokeModel');
     expect(backendTf).toContain('POST /api/assistant');
+    expect(backendTf).toContain('route_key = "$default"');
     expect(backendTf).toContain('retention_in_days = var.log_retention_days');
   });
 });

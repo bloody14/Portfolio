@@ -5,8 +5,13 @@ variable "aws_region" {
 }
 
 variable "bucket_name" {
-  description = "Globally unique S3 bucket name for Personal Developer OS static assets."
+  description = "Globally unique S3 bucket name for Personal Developer OS static assets (3-42 chars so derived IAM roles stay within 64-char limit)."
   type        = string
+
+  validation {
+    condition     = length(var.bucket_name) >= 3 && length(var.bucket_name) <= 42 && can(regex("^[a-z0-9][a-z0-9-]*[a-z0-9]$", var.bucket_name))
+    error_message = "bucket_name must be 3-42 lowercase alphanumeric/hyphen characters so derived IAM role names fit within AWS 64-char limits."
+  }
 }
 
 variable "github_repository" {
@@ -37,12 +42,17 @@ variable "existing_github_oidc_provider_arn" {
   description = "Existing IAM OIDC provider ARN when create_github_oidc_provider = false."
   type        = string
   default     = ""
+
+  validation {
+    condition     = var.create_github_oidc_provider || length(trimspace(var.existing_github_oidc_provider_arn)) > 0
+    error_message = "existing_github_oidc_provider_arn must be non-empty when create_github_oidc_provider is false."
+  }
 }
 
 variable "enable_assistant_backend" {
-  description = "Include API Gateway HTTP API + Lambda + CloudFront /api/* origin routing in Terraform plan (safe zero-idle footprint; Bedrock live inference remains disabled unless bedrock_live_inference_enabled = true)."
+  description = "Safe static-only default is false (zero Lambda ZIP / API Gateway / Bedrock required). Set true only when backend/dist/assistant-lambda.zip is built and authorized."
   type        = bool
-  default     = true
+  default     = false
 }
 
 variable "bedrock_live_inference_enabled" {

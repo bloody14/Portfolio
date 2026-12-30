@@ -162,6 +162,16 @@ resource "aws_apigatewayv2_route" "post_assistant" {
   target    = "integrations/${aws_apigatewayv2_integration.assistant[0].id}"
 }
 
+# Catch-all route ensures wrong methods (e.g. GET /api/assistant) or unknown /api/* paths
+# return JSON 400/405 from Lambda rather than API Gateway 404 (which CloudFront custom_error_response would rewrite to /404.html).
+resource "aws_apigatewayv2_route" "assistant_fallback" {
+  count = var.enable_assistant_backend ? 1 : 0
+
+  api_id    = aws_apigatewayv2_api.assistant[0].id
+  route_key = "$default"
+  target    = "integrations/${aws_apigatewayv2_integration.assistant[0].id}"
+}
+
 resource "aws_apigatewayv2_stage" "default" {
   count = var.enable_assistant_backend ? 1 : 0
 
@@ -193,5 +203,5 @@ resource "aws_lambda_permission" "allow_apigw" {
   action        = "lambda:InvokeFunction"
   function_name = aws_lambda_function.assistant[0].function_name
   principal     = "apigateway.amazonaws.com"
-  source_arn    = "${aws_apigatewayv2_api.assistant[0].execution_arn}/*/*/api/assistant"
+  source_arn    = "${aws_apigatewayv2_api.assistant[0].execution_arn}/*/*"
 }

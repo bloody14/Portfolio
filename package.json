@@ -16,6 +16,7 @@
     "build:client": "vite build",
     "build:ssr": "vite build --ssr src/entry-server.tsx --outDir dist-ssr",
     "build:ssg": "tsx scripts/prerender-ssg.ts",
+    "build:lambda": "tsx scripts/build-lambda.ts",
     "verify:csp-html": "tsx scripts/verify-csp-html.ts",
     "build": "pnpm run validate:content && pnpm run build:client && pnpm run build:ssr && pnpm run build:ssg && pnpm run verify:csp-html",
     "preview": "vite preview --host 127.0.0.1 --port 4173",

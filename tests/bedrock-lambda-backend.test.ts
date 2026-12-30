@@ -9,6 +9,7 @@ import {
   type BedrockProviderConfig
 } from '../backend/src/bedrockProvider.ts';
 import { createAssistantLambdaHandler } from '../backend/src/assistantHandler.ts';
+import { buildDeterministicZipBuffer } from '../scripts/build-lambda.ts';
 
 function enabledTestConfig(overrides: Partial<BedrockProviderConfig> = {}): BedrockProviderConfig {
   return {
@@ -294,6 +295,22 @@ describe('Phase 1 Zero-Spend Lambda Handler (POST /api/assistant)', () => {
       requestContext: { http: { method: 'GET', path: '/api/assistant' } }
     });
     expect(wrongMethod.statusCode).toBe(405);
+    expect(wrongMethod.headers['Cache-Control']).toBe('no-store');
+    expect((JSON.parse(wrongMethod.body) as { code: string }).code).toBe('METHOD_NOT_ALLOWED');
+
+    // API Gateway $default fallback for unknown routes returns HTTP 400 JSON (never 403/404, preventing CloudFront /404.html rewrite)
+    const unknownRoute = await handler({
+      requestContext: { http: { method: 'POST', path: '/api/unknown' } }
+    });
+    expect(unknownRoute.statusCode).toBe(400);
+    expect(unknownRoute.headers['Cache-Control']).toBe('no-store');
+    expect((JSON.parse(unknownRoute.body) as { code: string }).code).toBe('UNKNOWN_ROUTE');
+
+    // Reproducible ZIP builder produces identical deterministic archives in memory without creating disk artifacts
+    const zipA = buildDeterministicZipBuffer([{ name: 'assistantHandler.mjs', data: Buffer.from('export const handler = () => {};') }]);
+    const zipB = buildDeterministicZipBuffer([{ name: 'assistantHandler.mjs', data: Buffer.from('export const handler = () => {};') }]);
+    expect(zipA.equals(zipB)).toBe(true);
+    expect(zipA.readUInt32LE(0)).toBe(0x04034b50);
 
     const wrongType = await handler({
       headers: { 'Content-Type': 'text/plain' },

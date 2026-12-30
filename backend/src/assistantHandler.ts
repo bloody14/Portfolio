@@ -130,9 +130,21 @@ export interface AssistantHandlerDependencies {
 
 export function createAssistantLambdaHandler(deps: AssistantHandlerDependencies = {}) {
   return async function handler(event: ApiGatewayHttpV2Event): Promise<ApiGatewayHttpV2Response> {
+    const rawPath = event.requestContext?.http?.path;
+    if (rawPath !== undefined && rawPath !== '' && rawPath !== '/api/assistant') {
+      // Return HTTP 400 JSON (never 403/404) so CloudFront global error responses never rewrite API JSON as /404.html
+      return jsonResponse(400, {
+        error: 'Unsupported API route. Use POST /api/assistant.',
+        code: 'UNKNOWN_ROUTE'
+      });
+    }
+
     const method = (event.requestContext?.http?.method ?? 'POST').toUpperCase();
     if (method !== 'POST') {
-      return jsonResponse(405, { error: 'Method not allowed. Use POST /api/assistant.' });
+      return jsonResponse(405, {
+        error: 'Method not allowed. Use POST /api/assistant.',
+        code: 'METHOD_NOT_ALLOWED'
+      });
     }
 
     const contentType = getHeaderCaseInsensitive(event.headers, 'content-type') ?? '';
