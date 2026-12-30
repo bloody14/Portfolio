@@ -12,7 +12,8 @@ export default tseslint.config(
       'coverage/**',
       'playwright-report/**',
       'test-results/**',
-      '.vite/**'
+      '.vite/**',
+      'infra/aws/cloudfront-rewrite.js'
     ]
   },
   js.configs.recommended,
