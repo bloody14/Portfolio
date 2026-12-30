@@ -598,6 +598,23 @@ export function WorkspaceShell({
                 onResetWorkspace={handleResetAllWindows}
                 onShowMobileLauncher={handleMobileHome}
               />
+
+              {!isAssistantOpen ? (
+                <button
+                  type="button"
+                  onClick={openAssistantModal}
+                  aria-label="Open Kundan AI Portfolio Assistant"
+                  aria-expanded={isAssistantOpen}
+                  title="Ask Kundan's AI Portfolio Assistant"
+                  className="fixed right-3 bottom-[72px] z-[680] inline-flex items-center gap-2 rounded-full border-[1.5px] border-[var(--color-border-strong)] bg-[var(--color-surface-paper)]/96 px-3 py-1.5 font-sans text-xs font-bold text-[var(--color-ink-primary)] shadow-[var(--shadow-hard-sm)] transition-transform motion-safe:hover:-translate-y-0.5 hover:bg-[var(--color-teal-tint)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-teal-primary)] lg:right-4 lg:bottom-4"
+                >
+                  <AssistantBotIcon className="h-5 w-5 shrink-0" />
+                  <span>Ask AI</span>
+                  <span className="hidden sm:inline rounded-full border border-[var(--color-border-strong)] bg-[var(--color-teal-tint)] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[var(--color-teal-primary)]">
+                    Guide
+                  </span>
+                </button>
+              ) : null}
             </div>
 
             <QuickLauncher
@@ -630,7 +647,17 @@ export function WorkspaceShell({
               isOpen={isAssistantOpen}
               onClose={closeAssistantModal}
               onOpenApp={handleOpenApp}
+              onBackgroundOpenApp={(appId) => {
+                const descriptor = APP_DESCRIPTORS.find((item) => item.id === appId);
+                openAppInStore(appId, descriptor?.windowTitle);
+                void ensureComponentLoaded(appId);
+                if (descriptor !== undefined) {
+                  syncHistoryRoute(descriptor.routePath);
+                }
+                setAnnouncement(`${descriptor?.label ?? appId} prepared in workspace.`);
+              }}
               onOpenContact={openContactModal}
+              onStartTour={handleStartTour}
             />
           </div>
         </LazyMotion>
